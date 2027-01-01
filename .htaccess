@@ -1,0 +1,33 @@
+Options -Indexes -MultiViews
+RewriteEngine On
+
+# Protect sensitive config, database, and include files from direct HTTP access
+RewriteRule ^(config|data|includes|pages|admin/includes|admin/views)/ - [F,L]
+RewriteRule ^(database\.sql|router\.php|README\.md)$ - [F,L]
+
+# Redirect .php URLs cleanly if desired (keep api/*.php accessible)
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Clean SEO routes
+RewriteRule ^about/?$ about.php [L]
+RewriteRule ^residential-solar/?$ residential-solar.php [L]
+RewriteRule ^commercial-solar/?$ commercial-solar.php [L]
+RewriteRule ^industrial-solar/?$ industrial-solar.php [L]
+RewriteRule ^solar-calculator/?$ solar-calculator.php [L]
+RewriteRule ^government-subsidy/?$ government-subsidy.php [L]
+RewriteRule ^projects/?$ projects.php [L]
+RewriteRule ^blog/?$ blog.php [L]
+RewriteRule ^blog/([a-z0-9-]+)/?$ blog-post.php?slug=$1 [QSA,L]
+RewriteRule ^solutions/([a-z0-9-]+)/?$ solution.php?slug=$1 [QSA,L]
+RewriteRule ^contact/?$ contact.php [L]
+RewriteRule ^privacy-policy/?$ privacy-policy.php [L]
+RewriteRule ^terms-and-conditions/?$ terms-and-conditions.php [L]
+RewriteRule ^admin/?$ admin/index.php [QSA,L]
+RewriteRule ^admin/login/?$ admin/login.php [QSA,L]
+RewriteRule ^admin/logout/?$ admin/logout.php [L]
+RewriteRule ^api/enquiries/?$ api/enquiries.php [QSA,L]
+RewriteRule ^api/health/?$ api/health.php [QSA,L]
+RewriteRule ^sitemap\.xml$ sitemap.php [L]
+RewriteRule ^robots\.txt$ robots.php [L]

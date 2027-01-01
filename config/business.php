@@ -1,0 +1,110 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Central configuration for SOLAR LUCKNOW (SolarLucknow).
+ * Update contact numbers, office address, verified stats, and pricing benchmarks here.
+ */
+return [
+    'brand_name' => 'SOLAR LUCKNOW',
+    'brand_stylized' => 'SolarLucknow',
+    'tagline' => 'Power Your Future with the Sun.',
+    'domain' => 'https://solarlucknow.in',
+    'city' => 'Lucknow',
+    'state' => 'Uttar Pradesh',
+    'country' => 'India',
+    'discom' => 'MVVNL (Madhyanchal Vidyut Vitran Nigam Ltd.)',
+    'service_areas' => [
+        'Gomti Nagar',
+        'Gomti Nagar Extension',
+        'Indira Nagar',
+        'Aliganj',
+        'Hazratganj',
+        'Mahanagar',
+        'Jankipuram',
+        'Vikas Nagar',
+        'Ashiyana',
+        'Sushant Golf City',
+        'Shaheed Path',
+        'Chinhat',
+        'Amausi Industrial Area',
+        'Barabanki & Nearby Districts',
+    ],
+    'contact' => [
+        'phone_display' => '+91 98000 00000',
+        'phone_href' => 'tel:+919800000000',
+        'whatsapp_number' => '919800000000',
+        'whatsapp_prefill' => 'Hello Solar Lucknow team, I would like to request a free solar consultation and site assessment.',
+        'email' => 'hello@solarlucknow.in',
+        'address_line1' => 'Vibhuti Khand, Gomti Nagar (Office Address Placeholder)',
+        'address_line2' => 'Lucknow, Uttar Pradesh',
+        'postal_code' => '226010',
+        'lat' => 26.8634,
+        'lng' => 81.0082,
+        'maps_query_url' => 'https://www.google.com/maps/search/?api=1&query=Vibhuti+Khand+Gomti+Nagar+Lucknow+Uttar+Pradesh+226010',
+        'maps_embed_url' => 'https://www.openstreetmap.org/export/embed.html?bbox=80.9850%2C26.8450%2C81.0320%2C26.8820&layer=mapnik&marker=26.8634%2C81.0082',
+        'is_placeholder_contact' => true,
+    ],
+    'hours' => [
+        'weekdays' => 'Mon – Fri: 9:30 AM – 7:00 PM',
+        'saturday' => 'Saturday: 10:00 AM – 6:00 PM',
+        'sunday' => 'Sunday: By Appointment (Site Visits)',
+    ],
+    'socials' => [
+        ['label' => 'Instagram', 'href' => 'https://instagram.com', 'platform' => 'instagram'],
+        ['label' => 'Facebook', 'href' => 'https://facebook.com', 'platform' => 'facebook'],
+        ['label' => 'LinkedIn', 'href' => 'https://linkedin.com', 'platform' => 'linkedin'],
+        ['label' => 'YouTube', 'href' => 'https://youtube.com', 'platform' => 'youtube'],
+    ],
+    // Editable design-placeholder metrics until verified operational numbers are provided.
+    'trust_metrics' => [
+        [
+            'id' => 'installations',
+            'value' => 250,
+            'prefix' => '',
+            'suffix' => '+',
+            'label' => 'Solar Installations Completed',
+            'helper_text' => 'Editable placeholder metric',
+            'is_placeholder' => true,
+        ],
+        [
+            'id' => 'customers',
+            'value' => 220,
+            'prefix' => '',
+            'suffix' => '+',
+            'label' => 'Customers Served Across Lucknow',
+            'helper_text' => 'Editable placeholder metric',
+            'is_placeholder' => true,
+        ],
+        [
+            'id' => 'savings',
+            'value' => 80,
+            'prefix' => 'Up to ',
+            'suffix' => '%',
+            'label' => 'Estimated Bill Reduction Potential',
+            'helper_text' => 'Indicative range — tariff & roof dependent',
+            'is_placeholder' => true,
+        ],
+        [
+            'id' => 'generation',
+            'value' => 1850,
+            'prefix' => '',
+            'suffix' => ' MWh+',
+            'label' => 'Estimated Clean Energy Output',
+            'helper_text' => 'Editable placeholder metric',
+            'is_placeholder' => true,
+        ],
+    ],
+    'pricing_guidelines' => [
+        'disclaimer' => 'Indicative Lucknow market benchmarks for planning only. Exact pricing depends on roof type, elevated structure height, inverter/battery selection, wire run, and site inspection.',
+        'residential_per_kw' => ['min' => 55000, 'max' => 68000],
+        'commercial_per_kw' => ['min' => 48000, 'max' => 58000],
+        'industrial_per_kw' => ['min' => 42000, 'max' => 52000],
+        'avg_daily_units_per_kw_lucknow' => 4.1,
+        'avg_tariff_by_property' => [
+            'residential' => 7.2,
+            'commercial' => 9.2,
+            'industrial' => 8.5,
+        ],
+    ],
+];
