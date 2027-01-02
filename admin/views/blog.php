@@ -24,7 +24,7 @@ if ($editId > 0) {
         'excerpt' => '',
         'image' => 'images/hero-solar-home.jpg',
         'image_alt' => '',
-        'author' => 'SOLAR LUCKNOW Engineering Desk',
+        'author' => 'LUCKNOW SOLAR Engineering Desk',
         'seo_description' => '',
         'sections' => [
             ['heading' => 'Introduction', 'paragraphs' => ['Write your solar guide introduction here.'], 'bullets' => ['Key Lucknow homeowner takeaway']],
@@ -87,9 +87,9 @@ if ($editId > 0) {
         ], 'Enter badge label...') ?>
 
         <?= solar_admin_preset_dropdown('author', 'Author', $editing['author'], [
-            'SOLAR LUCKNOW Engineering Desk',
-            'SOLAR LUCKNOW Policy Desk',
-            'SOLAR LUCKNOW O&M Team',
+            'LUCKNOW SOLAR Engineering Desk',
+            'LUCKNOW SOLAR Policy Desk',
+            'LUCKNOW SOLAR O&M Team',
         ], 'Enter author name...') ?>
       </div>
 
@@ -102,22 +102,12 @@ if ($editId > 0) {
         <?= solar_admin_image_field('image', 'Article Cover Image', $editing['image'], $mediaAssets) ?>
       </div>
 
-      <div class="adm-grid adm-grid--3 mt-4">
-        <div class="adm-field">
-          <label for="bl-alt">Image Alt Text</label>
-          <input id="bl-alt" name="image_alt" type="text" value="<?= e($editing['image_alt']) ?>" class="adm-input">
-        </div>
-        <div class="adm-field">
-          <label for="bl-seo">SEO Meta Description</label>
-          <input id="bl-seo" name="seo_description" type="text" value="<?= e($editing['seo_description']) ?>" class="adm-input">
-        </div>
-        <div class="adm-field">
-          <label for="bl-pub">Publishing Status</label>
-          <select id="bl-pub" name="is_published" class="adm-select">
-            <option value="1" <?= !empty($editing['is_published']) ? 'selected' : '' ?>>Published &amp; Visible</option>
-            <option value="0" <?= empty($editing['is_published']) ? 'selected' : '' ?>>Draft (Hidden)</option>
-          </select>
-        </div>
+      <div class="adm-field mt-4">
+        <label for="bl-pub">Publishing Status</label>
+        <select id="bl-pub" name="is_published" class="adm-select">
+          <option value="1" <?= !empty($editing['is_published']) ? 'selected' : '' ?>>Published &amp; Visible</option>
+          <option value="0" <?= empty($editing['is_published']) ? 'selected' : '' ?>>Draft (Hidden)</option>
+        </select>
       </div>
 
       <div class="adm-field mt-4">
@@ -167,6 +157,22 @@ if ($editId > 0) {
         </div>
       </div>
     </div>
+
+    <details class="adm-optional">
+      <summary>Optional: Image Alt Text &amp; SEO Meta Description</summary>
+      <div class="adm-optional__body">
+        <div class="adm-grid adm-grid--2">
+          <div class="adm-field">
+            <label for="bl-alt">Image Alt Text</label>
+            <input id="bl-alt" name="image_alt" type="text" value="<?= e($editing['image_alt']) ?>" class="adm-input">
+          </div>
+          <div class="adm-field">
+            <label for="bl-seo">SEO Meta Description</label>
+            <input id="bl-seo" name="seo_description" type="text" value="<?= e($editing['seo_description']) ?>" class="adm-input">
+          </div>
+        </div>
+      </div>
+    </details>
 
     <div class="sticky-save-bar">
       <a href="<?= e(solar_admin_tab_url('blog')) ?>" class="adm-btn adm-btn--outline" style="background:rgba(255,255,255,0.08); color:#fff; border-color:rgba(255,255,255,0.2);">Cancel</a>

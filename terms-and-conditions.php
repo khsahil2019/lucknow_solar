@@ -7,7 +7,7 @@ $legal = $config['legal'];
 
 solar_render_header([
     'title' => 'Terms and Conditions | ' . $config['brand_name'],
-    'description' => 'Website usage terms, solar savings calculator disclaimers, subsidy eligibility conditions, and quotation guidelines for SOLAR LUCKNOW.',
+    'description' => 'Website usage terms, solar savings calculator disclaimers, subsidy eligibility conditions, and quotation guidelines for ' . $config['brand_name'] . '.',
     'canonical' => '/terms-and-conditions',
 ]);
 

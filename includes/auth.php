@@ -141,7 +141,7 @@ function solar_update_admin_credentials(
         return ['ok' => false, 'error' => 'Username must be 3–40 letters, numbers, dots, underscores, or hyphens.'];
     }
 
-    $cleanName = trim($displayName) ?: 'SOLAR LUCKNOW Admin';
+    $cleanName = trim($displayName) ?: 'LUCKNOW SOLAR Admin';
     $now = gmdate('Y-m-d\TH:i:s\Z');
 
     if ($newPassword !== null && $newPassword !== '') {

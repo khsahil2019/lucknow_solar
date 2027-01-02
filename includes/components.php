@@ -115,7 +115,7 @@ function solar_render_trust_stats(array $config): void
       <div class="container">
         <div class="trust-card">
           <div class="trust-card__header">
-            <h2 id="trust-stats-heading" class="eyebrow">SOLAR LUCKNOW Snapshot</h2>
+            <h2 id="trust-stats-heading" class="eyebrow"><?= e($config['brand_name']) ?> Snapshot</h2>
             <?php if ($hasPlaceholder): ?>
               <span class="placeholder-badge">
                 <?= solar_icon('info', 'icon-sm') ?>
@@ -375,7 +375,8 @@ function solar_render_subsidy_section(bool $compact = false, string $sourcePage 
         </div>
 
         <div class="table-card">
-          <div class="table-scroll">
+          <p class="table-swipe-hint">Swipe table horizontally to see all subsidy amounts →</p>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="PM Surya Ghar Subsidy Table">
             <table class="data-table">
               <caption class="visually-hidden">Current PM Surya Ghar and Uttar Pradesh residential rooftop solar subsidy structure</caption>
               <thead>
@@ -460,12 +461,13 @@ function solar_render_subsidy_section(bool $compact = false, string $sourcePage 
 function solar_render_why_choose(): void
 {
     $reasons = solar_get_why_choose();
+    $cfg = solar_get_live_config();
     ?>
     <section aria-labelledby="why-choose-heading" class="section section--tint-light">
       <div class="container">
         <div class="section-header">
-          <span class="eyebrow">The SOLAR LUCKNOW Standard</span>
-          <h2 id="why-choose-heading">Why Choose Solar Lucknow?</h2>
+          <span class="eyebrow">The <?= e($cfg['brand_name']) ?> Standard</span>
+          <h2 id="why-choose-heading">Why Choose <?= e($cfg['brand_stylized']) ?>?</h2>
           <p>Built on honest engineering, local MVVNL familiarity, and long-term after-sales accountability rather than aggressive sales promises.</p>
         </div>
 
@@ -483,19 +485,206 @@ function solar_render_why_choose(): void
     <?php
 }
 
-function solar_render_project_gallery(string $sourcePage = '/projects'): void
+function solar_render_project_gallery(string $sourcePage = '/projects', int $initialLimit = 0): void
 {
     $projects = solar_get_projects();
+    $totalCount = count($projects);
     $hasPlaceholders = false;
-    foreach ($projects as $proj) {
+    $zonesMap = [];
+    $pinCodesMap = [];
+    $geoPoints = [];
+
+    foreach ($projects as $idx => $proj) {
         if (!empty($proj['is_placeholder'])) {
             $hasPlaceholders = true;
-            break;
+        }
+        $z = trim((string) ($proj['zone_name'] ?? 'Lucknow'));
+        if ($z !== '') {
+            $zonesMap[$z] = ($zonesMap[$z] ?? 0) + 1;
+        }
+        $pin = trim((string) ($proj['postal_code'] ?? ''));
+        if ($pin !== '') {
+            $pinCodesMap[$pin] = true;
+        }
+        $assetDisk = dirname(__DIR__) . '/assets/' . ltrim((string) $proj['image'], '/');
+        $imgDims = is_file($assetDisk) ? @getimagesize($assetDisk) : false;
+        $isPortrait = is_array($imgDims) && $imgDims[1] > $imgDims[0];
+        $projects[$idx]['_is_portrait'] = $isPortrait;
+
+        $lat = $proj['latitude'] ?? null;
+        $lng = $proj['longitude'] ?? null;
+        if ($lat !== null && $lng !== null) {
+            $geoPoints[] = [
+                'id' => $proj['id'],
+                'num' => $idx + 1,
+                'title' => $proj['title'],
+                'location' => $proj['location'],
+                'zone' => $z,
+                'postalCode' => $pin,
+                'category' => $proj['category'],
+                'capacityLabel' => $proj['capacity_label'],
+                'systemType' => $proj['system_type'],
+                'installedDate' => $proj['installed_date'] ?? '',
+                'lat' => (float) $lat,
+                'lng' => (float) $lng,
+                'image' => solar_asset($proj['image']),
+                'imageAlt' => $proj['image_alt'],
+                'summary' => $proj['summary'],
+                'highlights' => $proj['highlights'],
+                'isPlaceholder' => !empty($proj['is_placeholder']),
+                'mapsUrl' => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($lat . ',' . $lng),
+            ];
         }
     }
+
+    $uid = 'geo-' . substr(md5($sourcePage), 0, 6);
+    $zonesList = array_keys($zonesMap);
     ?>
-    <div class="gallery-wrapper" data-project-gallery data-source-page="<?= e($sourcePage) ?>">
-      <div class="gallery-toolbar">
+    <div
+      class="gallery-wrapper"
+      data-project-gallery
+      data-source-page="<?= e($sourcePage) ?>"
+      data-initial-limit="<?= (int) $initialLimit ?>"
+      data-geo-points="<?= e(json_encode($geoPoints, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>"
+    >
+      <!-- Geographical Map + Locality Directory Explorer -->
+      <?php if (!empty($geoPoints)): ?>
+        <div class="geo-explorer" aria-label="Interactive Geographical Map of Solar Installations">
+          <div class="geo-explorer__bar">
+            <div class="geo-stats-row">
+              <span class="geo-stat-pill">
+                <?= solar_icon('map-pinned', 'icon-sm text-solar') ?>
+                <strong><?= count($geoPoints) ?></strong> GPS-Stamped Field Sites
+              </span>
+              <span class="geo-stat-pill">
+                <?= solar_icon('compass', 'icon-sm text-green') ?>
+                <strong><?= count($zonesList) ?></strong> Coverage Zones
+              </span>
+              <span class="geo-stat-pill">
+                <?= solar_icon('map-pin', 'icon-sm text-navy') ?>
+                <strong><?= count($pinCodesMap) ?></strong> Active PIN Codes
+              </span>
+            </div>
+
+            <div class="geo-mode-switch" role="group" aria-label="Switch geographical map view">
+              <button type="button" class="filter-pill is-active" data-map-mode="corridor" aria-pressed="true">
+                Lucknow Geo Radar
+              </button>
+              <button type="button" class="filter-pill" data-map-mode="street" aria-pressed="false">
+                Street &amp; Satellite Map
+              </button>
+            </div>
+          </div>
+
+          <div class="geo-explorer__grid">
+            <!-- Left: Interactive Map Stage + Active Pin Spotlight -->
+            <div class="geo-map-panel">
+              <div class="geo-map-stage">
+                <!-- Built-in Zero-Dependency Coordinate Map of Lucknow -->
+                <div class="geo-vector-map" data-vector-map>
+                  <svg class="geo-radar-svg" viewBox="0 0 800 520" role="img" aria-label="Geographical coordinate map of Lucknow roads, Gomti river, and completed solar sites">
+                    <defs>
+                      <radialGradient id="<?= e($uid) ?>-glow" cx="50%" cy="54%" r="54%">
+                        <stop offset="0%" stop-color="#0f294d" />
+                        <stop offset="100%" stop-color="#061224" />
+                      </radialGradient>
+                      <pattern id="<?= e($uid) ?>-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1" />
+                      </pattern>
+                    </defs>
+                    <rect width="800" height="520" fill="url(#<?= e($uid) ?>-glow)" />
+                    <rect width="800" height="520" fill="url(#<?= e($uid) ?>-grid)" />
+
+                    <!-- Gomti River natural curve NW -> SE across Lucknow -->
+                    <path
+                      d="M 40 165 Q 235 235 390 292 T 765 375"
+                      fill="none"
+                      stroke="rgba(56, 189, 248, 0.28)"
+                      stroke-width="14"
+                      stroke-linecap="round"
+                    />
+                    <text x="485" y="348" fill="rgba(125, 211, 252, 0.55)" font-size="11" font-family="Plus Jakarta Sans, sans-serif" font-weight="700" letter-spacing="1.4">GOMTI RIVER</text>
+
+                    <!-- Lucknow Ring Road & Shaheed Path Spine -->
+                    <ellipse cx="385" cy="295" rx="225" ry="118" fill="none" stroke="rgba(250, 204, 21, 0.22)" stroke-width="2" stroke-dasharray="6 5" />
+                    <path d="M 270 430 L 340 42" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2" />
+                    <path d="M 110 315 L 745 270" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2" />
+                    <path d="M 405 305 L 520 505" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2" />
+
+                    <!-- Corridor Geographic Labels -->
+                    <text x="355" y="32" fill="rgba(226,232,240,0.72)" font-size="11" font-family="Plus Jakarta Sans, sans-serif" font-weight="700">N · BKT / SITAPUR RD &amp; MAHGAVA</text>
+                    <text x="530" y="255" fill="rgba(226,232,240,0.72)" font-size="11" font-family="Plus Jakarta Sans, sans-serif" font-weight="700">E · INDIRA NAGAR / FAIZABAD RD</text>
+                    <text x="48" y="335" fill="rgba(226,232,240,0.72)" font-size="11" font-family="Plus Jakarta Sans, sans-serif" font-weight="700">W · DUBAGGA / RAJAJIPURAM</text>
+                    <text x="425" y="495" fill="rgba(226,232,240,0.72)" font-size="11" font-family="Plus Jakarta Sans, sans-serif" font-weight="700">S · MOHANLALGANJ / SADRAUNA</text>
+                  </svg>
+
+                  <!-- Coordinate Pins Layer (positioned accurately by real Lat/Lng in JS) -->
+                  <div class="geo-pins-layer" data-geo-pins-layer></div>
+                  <div class="geo-regional-tray" data-geo-regional-tray hidden></div>
+                </div>
+
+                <!-- Optional Live Street / OpenStreetMap Canvas -->
+                <div class="geo-leaflet-map" data-leaflet-map hidden></div>
+              </div>
+
+              <!-- Selected Site Spotlight Card -->
+              <div class="geo-active-spot" data-geo-active-spot aria-live="polite">
+                <img src="<?= e($geoPoints[0]['image']) ?>" alt="<?= e($geoPoints[0]['imageAlt']) ?>" width="120" height="90" data-spot-img>
+                <div class="geo-active-spot__info">
+                  <p class="geo-active-spot__meta">
+                    <span class="chip chip--solar" data-spot-zone><?= e($geoPoints[0]['zone']) ?></span>
+                    <span class="geo-coords-label" data-spot-coords><?= e(number_format($geoPoints[0]['lat'], 4) . '°N, ' . number_format($geoPoints[0]['lng'], 4) . '°E') ?></span>
+                  </p>
+                  <h3 data-spot-title><?= e($geoPoints[0]['title']) ?></h3>
+                  <p data-spot-loc><?= e($geoPoints[0]['location']) ?></p>
+                </div>
+                <div class="geo-active-spot__actions">
+                  <button type="button" class="btn btn--solar btn--sm" data-spot-inspect>
+                    Inspect Full Photo
+                  </button>
+                  <a href="<?= e($geoPoints[0]['mapsUrl']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn--outline btn--sm" data-spot-gmaps>
+                    Google Maps ↗
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Searchable Interactive Locations Directory -->
+            <aside class="geo-list-panel" aria-label="Completed Work Locations Directory">
+              <div class="geo-list-panel__head">
+                <div>
+                  <h3 class="geo-list-panel__title">Sites by Lucknow Location</h3>
+                  <p class="geo-list-panel__sub">Click any site below to focus its GPS pin &amp; inspect the field photo</p>
+                </div>
+              </div>
+              <ul class="geo-location-list" data-geo-location-list>
+                <?php foreach ($geoPoints as $gIdx => $pt): ?>
+                  <li>
+                    <button
+                      type="button"
+                      class="geo-loc-item <?= $gIdx === 0 ? 'is-selected' : '' ?>"
+                      data-select-geo-id="<?= (int) $pt['id'] ?>"
+                      data-category="<?= e($pt['category']) ?>"
+                      data-zone="<?= e($pt['zone']) ?>"
+                      data-search-text="<?= e(strtolower($pt['title'] . ' ' . $pt['location'] . ' ' . $pt['zone'] . ' ' . $pt['postalCode'])) ?>"
+                    >
+                      <span class="geo-loc-num"><?= (int) $pt['num'] ?></span>
+                      <span class="geo-loc-copy">
+                        <strong><?= e($pt['title']) ?></strong>
+                        <span><?= e($pt['location']) ?></span>
+                        <small><?= e(number_format($pt['lat'], 4)) ?>°N, <?= e(number_format($pt['lng'], 4)) ?>°E<?= $pt['installedDate'] ? ' · ' . e($pt['installedDate']) : '' ?></small>
+                      </span>
+                    </button>
+                  </li>
+                <?php endforeach; ?>
+              </ul>
+            </aside>
+          </div>
+        </div>
+      <?php endif; ?>
+
+      <!-- Filter & Search Controls -->
+      <div class="gallery-toolbar gallery-toolbar--enhanced">
         <div role="group" aria-label="Filter solar projects by property sector" class="filter-pills">
           <?php foreach (['All', 'Residential', 'Commercial', 'Industrial'] as $idx => $cat): ?>
             <button
@@ -506,30 +695,89 @@ function solar_render_project_gallery(string $sourcePage = '/projects'): void
             ><?= e($cat) ?></button>
           <?php endforeach; ?>
         </div>
+
+        <search class="gallery-search-controls">
+          <div class="gallery-control-item">
+            <label for="<?= e($uid) ?>-zone" class="visually-hidden">Filter by Lucknow Zone</label>
+            <select id="<?= e($uid) ?>-zone" class="solar-select gallery-select" data-filter-zone>
+              <option value="All">All Lucknow &amp; UP Zones (<?= $totalCount ?>)</option>
+              <?php foreach ($zonesMap as $zName => $zCnt): ?>
+                <option value="<?= e($zName) ?>"><?= e($zName) ?> (<?= (int) $zCnt ?>)</option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="gallery-control-item gallery-search-wrap">
+            <?= solar_icon('search', 'icon-sm gallery-search-icon') ?>
+            <label for="<?= e($uid) ?>-q" class="visually-hidden">Search locality, street, or PIN code</label>
+            <input
+              id="<?= e($uid) ?>-q"
+              type="search"
+              placeholder="Search area or PIN (e.g. 226021, BKT)..."
+              class="solar-input gallery-search-input"
+              data-filter-search
+            >
+          </div>
+        </search>
+      </div>
+
+      <div class="gallery-status-bar">
+        <p class="gallery-count-note" data-gallery-count>
+          Showing <strong><?= $initialLimit > 0 && $totalCount > $initialLimit ? $initialLimit : $totalCount ?></strong> of <strong><?= $totalCount ?></strong> geotagged field sites
+        </p>
         <?php if ($hasPlaceholders): ?>
           <span class="placeholder-badge">
             <?= solar_icon('info', 'icon-sm') ?>
-            Sample visuals shown as design placeholders pending real site photography
+            Includes clearly labeled sample visuals alongside verified site photos
+          </span>
+        <?php else: ?>
+          <span class="verified-geo-badge">
+            <?= solar_icon('check-circle', 'icon-xs') ?>
+            Every photo displays exact capture location &amp; GPS coordinates
           </span>
         <?php endif; ?>
       </div>
 
+      <p class="gallery-empty-note" data-gallery-empty hidden>
+        No installations matched that filter. <button type="button" class="text-link-btn" data-reset-gallery-filters>Show all sites</button>
+      </p>
+
       <div class="cards-grid cards-grid--3 mt-8">
-        <?php foreach ($projects as $p):
+        <?php foreach ($projects as $cardIdx => $p):
+          $hasCoords = ($p['latitude'] ?? null) !== null && ($p['longitude'] ?? null) !== null;
+          $mapsUrl = $hasCoords
+              ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($p['latitude'] . ',' . $p['longitude'])
+              : '';
           $payload = [
+              'id' => $p['id'],
               'title' => $p['title'],
               'category' => $p['category'],
               'location' => $p['location'],
+              'zoneName' => $p['zone_name'] ?? 'Lucknow',
+              'postalCode' => $p['postal_code'] ?? '',
+              'latitude' => $p['latitude'],
+              'longitude' => $p['longitude'],
+              'installedDate' => $p['installed_date'] ?? '',
               'capacityLabel' => $p['capacity_label'],
               'systemType' => $p['system_type'],
               'highlights' => $p['highlights'],
               'summary' => $p['summary'],
               'image' => solar_asset($p['image']),
               'imageAlt' => $p['image_alt'],
+              'isPlaceholder' => !empty($p['is_placeholder']),
+              'mapsUrl' => $mapsUrl,
           ];
+          $isHiddenInitial = $initialLimit > 0 && $cardIdx >= $initialLimit;
           ?>
-          <article class="project-card reveal-on-scroll" data-project-card data-category="<?= e($p['category']) ?>">
-            <div class="project-card__media">
+          <article
+            class="project-card reveal-on-scroll"
+            data-project-card
+            data-project-id="<?= (int) $p['id'] ?>"
+            data-category="<?= e($p['category']) ?>"
+            data-zone="<?= e($p['zone_name'] ?? 'Lucknow') ?>"
+            data-search-text="<?= e(strtolower($p['title'] . ' ' . $p['location'] . ' ' . ($p['zone_name'] ?? '') . ' ' . ($p['postal_code'] ?? ''))) ?>"
+            <?= $isHiddenInitial ? 'data-initial-extra="1" hidden' : '' ?>
+          >
+            <div class="project-card__media <?= !empty($p['_is_portrait']) ? 'project-card__media--portrait' : '' ?>">
               <img
                 src="<?= e(solar_asset($p['image'])) ?>"
                 alt="<?= e($p['image_alt']) ?>"
@@ -538,39 +786,82 @@ function solar_render_project_gallery(string $sourcePage = '/projects'): void
                 loading="lazy"
               >
               <div class="project-card__badges">
-                <span class="chip chip--navy"><?= e($p['capacity_label']) ?></span>
+                <span class="chip chip--navy"><?= e($p['zone_name'] ?? $p['category']) ?></span>
                 <?php if (!empty($p['is_placeholder'])): ?>
                   <span class="chip chip--white">Sample Placeholder</span>
+                <?php elseif (!empty($p['installed_date'])): ?>
+                  <span class="chip chip--solar"><?= e($p['installed_date']) ?></span>
                 <?php endif; ?>
               </div>
               <button
                 type="button"
                 class="zoom-btn"
-                aria-label="Inspect project details for <?= e($p['title']) ?>"
-                data-open-project="<?= e(json_encode($payload, JSON_UNESCAPED_SLASHES)) ?>"
+                aria-label="Inspect full photo and GPS details for <?= e($p['title']) ?>"
+                data-open-project="<?= e(json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>"
               >
                 <?= solar_icon('maximize', 'icon-sm') ?>
               </button>
             </div>
             <div class="project-card__body">
               <div>
-                <p class="project-card__loc"><?= solar_icon('map-pin', 'icon-xs') ?> <?= e($p['location']) ?></p>
+                <p class="project-card__loc">
+                  <?= solar_icon('map-pin', 'icon-xs') ?>
+                  <span><?= e($p['location']) ?></span>
+                </p>
+                <?php if ($hasCoords): ?>
+                  <div class="project-card__coords-row">
+                    <button
+                      type="button"
+                      class="geo-mini-pin-btn"
+                      data-focus-on-map="<?= (int) $p['id'] ?>"
+                      title="Highlight exact pin on geographical map"
+                    >
+                      <?= solar_icon('compass', 'icon-xs') ?>
+                      <span><?= e(number_format((float) $p['latitude'], 4)) ?>°N, <?= e(number_format((float) $p['longitude'], 4)) ?>°E</span>
+                    </button>
+                    <a href="<?= e($mapsUrl) ?>" target="_blank" rel="noopener noreferrer" class="geo-ext-link">
+                      Map ↗
+                    </a>
+                  </div>
+                <?php endif; ?>
                 <h3><?= e($p['title']) ?></h3>
                 <p><?= e($p['summary']) ?></p>
               </div>
-              <div class="project-card__footer">
+              <div class="project-card__footer project-card__footer--split">
                 <button
                   type="button"
                   class="text-link-btn"
-                  data-open-project="<?= e(json_encode($payload, JSON_UNESCAPED_SLASHES)) ?>"
+                  data-open-project="<?= e(json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>"
                 >
-                  View Configuration Specs →
+                  Inspect Full Photo &amp; GPS →
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--outline btn--xs"
+                  data-open-consultation
+                  data-property="<?= e($p['category']) ?>"
+                  data-city="<?= e($p['location']) ?>"
+                  data-source="<?= e($sourcePage) ?>"
+                  data-heading="Book Free Site Visit Near <?= e($p['postal_code'] ?: ($p['zone_name'] ?? 'Lucknow')) ?>"
+                >
+                  Visit Area
                 </button>
               </div>
             </div>
           </article>
         <?php endforeach; ?>
       </div>
+
+      <?php if ($initialLimit > 0 && $totalCount > $initialLimit): ?>
+        <div class="gallery-more-cta" data-gallery-more-cta>
+          <button type="button" class="btn btn--outline" data-show-all-projects>
+            Show All <?= $totalCount ?> Field Photos Here
+          </button>
+          <a href="<?= e(solar_url('/projects')) ?>" class="btn btn--navy">
+            Open Dedicated Projects &amp; Geo Map Page →
+          </a>
+        </div>
+      <?php endif; ?>
     </div>
     <?php
 }
@@ -914,7 +1205,7 @@ function solar_render_cta_banner(array $config, array $opts = []): void
         <div class="cta-banner__glow" aria-hidden="true"></div>
         <div class="cta-banner__inner">
           <div class="cta-banner__copy">
-            <p class="eyebrow eyebrow--solar">SOLAR LUCKNOW Advisory Desk</p>
+            <p class="eyebrow eyebrow--solar"><?= e($config['brand_name']) ?> Advisory Desk</p>
             <h2><?= e($title) ?></h2>
             <p><?= e($subtitle) ?></p>
           </div>

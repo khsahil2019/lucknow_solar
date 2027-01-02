@@ -5,7 +5,7 @@ require_once __DIR__ . '/includes/layout.php';
 $config = solar_get_live_config();
 
 solar_render_header([
-    'title' => 'Solar Subsidy Assistance in Lucknow | PM Surya Ghar & UP Rooftop Scheme | SOLAR LUCKNOW',
+    'title' => 'Solar Subsidy Assistance in Lucknow | PM Surya Ghar & UP Rooftop Scheme | ' . $config['brand_name'],
     'description' => 'Complete official guide to PM Surya Ghar: Muft Bijli Yojana and Uttar Pradesh UPNEDA residential rooftop solar subsidy, eligibility rules, required documents, and MVVNL application steps.',
     'canonical' => '/government-subsidy',
 ]);

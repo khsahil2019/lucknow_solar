@@ -45,8 +45,8 @@ function solar_cms_bootstrap(): void
         'how_it_works' => solar_default_how_it_works(),
         'legal_content' => solar_default_legal_content(),
         'seo_defaults' => [
-            'home_title' => 'SOLAR LUCKNOW | Best Rooftop Solar Company in Lucknow, Uttar Pradesh',
-            'home_description' => 'Switch to solar in Lucknow with SOLAR LUCKNOW. Residential, commercial & industrial solar panel installation, calculator, MVVNL net metering & PM Surya Ghar subsidy help.',
+            'home_title' => 'LUCKNOW SOLAR | Best Rooftop Solar Company in Lucknow, Uttar Pradesh',
+            'home_description' => 'Switch to solar in Lucknow with LUCKNOW SOLAR (lucknowsolar.in). Residential, commercial & industrial solar panel installation, calculator, MVVNL net metering & PM Surya Ghar subsidy help.',
             'keywords' => 'solar company in Lucknow, solar panel installation in Lucknow, best rooftop solar company in Lucknow, residential solar panels in Lucknow, commercial solar installation in Lucknow, solar subsidy assistance in Lucknow, solar system price in Lucknow',
         ],
     ];
@@ -61,6 +61,47 @@ function solar_cms_bootstrap(): void
                 ':u' => $now,
             ]);
         }
+    }
+
+    // One-time migration renaming starter domain/brand to LUCKNOW SOLAR / lucknowsolar.in
+    if (!in_array('rebrand_lucknowsolar_v1', $existingKeys, true)) {
+        $bcRaw = $pdo->query("SELECT setting_value FROM site_settings WHERE setting_key = 'brand_contact'")->fetchColumn();
+        if (is_string($bcRaw) && $bcRaw !== '') {
+            $bc = json_decode($bcRaw, true);
+            if (is_array($bc) && (($bc['domain'] ?? '') === 'https://solarlucknow.in' || ($bc['brand_name'] ?? '') === 'SOLAR LUCKNOW')) {
+                $bc['brand_name'] = 'LUCKNOW SOLAR';
+                $bc['brand_stylized'] = 'LucknowSolar';
+                $bc['domain'] = 'https://lucknowsolar.in';
+                if (($bc['contact']['email'] ?? '') === 'hello@solarlucknow.in') {
+                    $bc['contact']['email'] = 'hello@lucknowsolar.in';
+                }
+                if (isset($bc['contact']['whatsapp_prefill']) && str_contains($bc['contact']['whatsapp_prefill'], 'Solar Lucknow')) {
+                    $bc['contact']['whatsapp_prefill'] = 'Hello LucknowSolar team, I would like to request a free solar consultation and site assessment.';
+                }
+                $upd = $pdo->prepare("UPDATE site_settings SET setting_value = :v, updated_at = :u WHERE setting_key = 'brand_contact'");
+                $upd->execute([
+                    ':v' => json_encode($bc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    ':u' => $now,
+                ]);
+            }
+        }
+        $seoRaw = $pdo->query("SELECT setting_value FROM site_settings WHERE setting_key = 'seo_defaults'")->fetchColumn();
+        if (is_string($seoRaw) && $seoRaw !== '' && str_contains($seoRaw, 'SOLAR LUCKNOW')) {
+            $seoUpdated = str_replace('SOLAR LUCKNOW', 'LUCKNOW SOLAR', $seoRaw);
+            $updSeo = $pdo->prepare("UPDATE site_settings SET setting_value = :v, updated_at = :u WHERE setting_key = 'seo_defaults'");
+            $updSeo->execute([':v' => $seoUpdated, ':u' => $now]);
+        }
+        $heroRaw = $pdo->query("SELECT setting_value FROM site_settings WHERE setting_key = 'hero_content'")->fetchColumn();
+        if (is_string($heroRaw) && $heroRaw !== '' && str_contains($heroRaw, 'SOLAR LUCKNOW')) {
+            $heroUpdated = str_replace('SOLAR LUCKNOW', 'LUCKNOW SOLAR', $heroRaw);
+            $updHero = $pdo->prepare("UPDATE site_settings SET setting_value = :v, updated_at = :u WHERE setting_key = 'hero_content'");
+            $updHero->execute([':v' => $heroUpdated, ':u' => $now]);
+        }
+        $insertSetting->execute([
+            ':k' => 'rebrand_lucknowsolar_v1',
+            ':v' => 'true',
+            ':u' => $now,
+        ]);
     }
 
     // 2. Seed solutions if empty
@@ -101,15 +142,36 @@ function solar_cms_bootstrap(): void
         }
     }
 
-    // 3. Seed projects if empty
-    if ((int) $pdo->query('SELECT COUNT(*) FROM projects')->fetchColumn() === 0) {
+    // 3. Seed projects if empty (or migrate initial placeholder-only seed to real GPS site photos once)
+    $projectCount = (int) $pdo->query('SELECT COUNT(*) FROM projects')->fetchColumn();
+    $shouldSeedRealSites = $projectCount === 0;
+    if (!$shouldSeedRealSites && !in_array('real_sites_gallery_v1', $existingKeys, true)) {
+        $customProjectsCount = (int) $pdo->query("SELECT COUNT(*) FROM projects WHERE slug NOT LIKE 'proj-%'")->fetchColumn();
+        if ($customProjectsCount === 0) {
+            $pdo->exec('DELETE FROM projects');
+            $shouldSeedRealSites = true;
+        }
+        $insertSetting->execute([
+            ':k' => 'real_sites_gallery_v1',
+            ':v' => 'true',
+            ':u' => $now,
+        ]);
+    } elseif ($shouldSeedRealSites && !in_array('real_sites_gallery_v1', $existingKeys, true)) {
+        $insertSetting->execute([
+            ':k' => 'real_sites_gallery_v1',
+            ':v' => 'true',
+            ':u' => $now,
+        ]);
+    }
+
+    if ($shouldSeedRealSites) {
         $stmt = $pdo->prepare('
             INSERT INTO projects (
-                slug, title, category, location, capacity_label, system_type,
-                highlights_json, summary, image, image_alt, is_placeholder, sort_order, is_active, updated_at
+                slug, title, category, location, zone_name, postal_code, latitude, longitude, installed_date,
+                capacity_label, system_type, highlights_json, summary, image, image_alt, is_placeholder, sort_order, is_active, updated_at
             ) VALUES (
-                :slug, :title, :category, :location, :capacity_label, :system_type,
-                :highlights, :summary, :image, :image_alt, :is_placeholder, :sort_order, 1, :updated_at
+                :slug, :title, :category, :location, :zone_name, :postal_code, :latitude, :longitude, :installed_date,
+                :capacity_label, :system_type, :highlights, :summary, :image, :image_alt, :is_placeholder, :sort_order, 1, :updated_at
             )
         ');
         foreach (solar_default_projects() as $idx => $p) {
@@ -118,6 +180,11 @@ function solar_cms_bootstrap(): void
                 ':title' => $p['title'],
                 ':category' => $p['category'],
                 ':location' => $p['location'],
+                ':zone_name' => $p['zone_name'] ?? 'Lucknow',
+                ':postal_code' => $p['postal_code'] ?? '',
+                ':latitude' => $p['latitude'] ?? null,
+                ':longitude' => $p['longitude'] ?? null,
+                ':installed_date' => $p['installed_date'] ?? '',
                 ':capacity_label' => $p['capacity_label'],
                 ':system_type' => $p['system_type'],
                 ':highlights' => json_encode($p['highlights'], JSON_UNESCAPED_UNICODE),
@@ -217,7 +284,7 @@ function solar_cms_bootstrap(): void
         $stmt->execute([
             ':u' => $defaultUser,
             ':h' => password_hash($defaultPass, PASSWORD_DEFAULT),
-            ':d' => 'SOLAR LUCKNOW Admin',
+            ':d' => 'LUCKNOW SOLAR Admin',
             ':def' => $isCustomPass,
             ':c' => $now,
             ':up' => $now,
@@ -450,6 +517,11 @@ function solar_get_live_projects(bool $includeInactive = false): array
         'title' => $r['title'],
         'category' => $r['category'],
         'location' => $r['location'],
+        'zone_name' => $r['zone_name'] ?? 'Lucknow',
+        'postal_code' => $r['postal_code'] ?? '',
+        'latitude' => isset($r['latitude']) && $r['latitude'] !== null && $r['latitude'] !== '' ? (float) $r['latitude'] : null,
+        'longitude' => isset($r['longitude']) && $r['longitude'] !== null && $r['longitude'] !== '' ? (float) $r['longitude'] : null,
+        'installed_date' => $r['installed_date'] ?? '',
         'capacity_label' => $r['capacity_label'],
         'system_type' => $r['system_type'],
         'highlights' => json_decode($r['highlights_json'], true) ?: [],
@@ -468,11 +540,19 @@ function solar_upsert_project(?int $id, array $data): int
     $pdo = solar_get_db();
     $now = gmdate('Y-m-d\TH:i:s\Z');
 
+    $latVal = isset($data['latitude']) && $data['latitude'] !== '' && $data['latitude'] !== null ? (float) $data['latitude'] : null;
+    $lngVal = isset($data['longitude']) && $data['longitude'] !== '' && $data['longitude'] !== null ? (float) $data['longitude'] : null;
+
     $params = [
         ':slug' => $data['slug'],
         ':title' => $data['title'],
         ':category' => $data['category'],
         ':location' => $data['location'],
+        ':zone_name' => $data['zone_name'] ?? 'Lucknow',
+        ':postal_code' => $data['postal_code'] ?? '',
+        ':latitude' => $latVal,
+        ':longitude' => $lngVal,
+        ':installed_date' => $data['installed_date'] ?? '',
         ':capacity_label' => $data['capacity_label'],
         ':system_type' => $data['system_type'],
         ':highlights' => json_encode($data['highlights'], JSON_UNESCAPED_UNICODE),
@@ -490,6 +570,8 @@ function solar_upsert_project(?int $id, array $data): int
         $stmt = $pdo->prepare('
             UPDATE projects SET
                 slug = :slug, title = :title, category = :category, location = :location,
+                zone_name = :zone_name, postal_code = :postal_code, latitude = :latitude,
+                longitude = :longitude, installed_date = :installed_date,
                 capacity_label = :capacity_label, system_type = :system_type, highlights_json = :highlights,
                 summary = :summary, image = :image, image_alt = :image_alt,
                 is_placeholder = :is_placeholder, sort_order = :sort_order, is_active = :is_active,
@@ -502,11 +584,11 @@ function solar_upsert_project(?int $id, array $data): int
 
     $stmt = $pdo->prepare('
         INSERT INTO projects (
-            slug, title, category, location, capacity_label, system_type,
-            highlights_json, summary, image, image_alt, is_placeholder, sort_order, is_active, updated_at
+            slug, title, category, location, zone_name, postal_code, latitude, longitude, installed_date,
+            capacity_label, system_type, highlights_json, summary, image, image_alt, is_placeholder, sort_order, is_active, updated_at
         ) VALUES (
-            :slug, :title, :category, :location, :capacity_label, :system_type,
-            :highlights, :summary, :image, :image_alt, :is_placeholder, :sort_order, :is_active, :updated_at
+            :slug, :title, :category, :location, :zone_name, :postal_code, :latitude, :longitude, :installed_date,
+            :capacity_label, :system_type, :highlights, :summary, :image, :image_alt, :is_placeholder, :sort_order, :is_active, :updated_at
         )
     ');
     $stmt->execute($params);
@@ -863,7 +945,7 @@ function solar_handle_image_upload(array $file, string $prefix = 'media'): array
 function solar_list_media_assets(): array
 {
     $assets = [];
-    foreach (['images', 'uploads'] as $sub) {
+    foreach (['sites', 'images', 'uploads'] as $sub) {
         $dir = dirname(__DIR__) . '/assets/' . $sub;
         if (!is_dir($dir)) {
             continue;

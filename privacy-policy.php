@@ -7,7 +7,7 @@ $legal = $config['legal'];
 
 solar_render_header([
     'title' => 'Privacy Policy | ' . $config['brand_name'],
-    'description' => 'How SOLAR LUCKNOW collects, stores, and protects customer enquiry information submitted via our website forms.',
+    'description' => 'How ' . $config['brand_name'] . ' collects, stores, and protects customer enquiry information submitted via our website forms.',
     'canonical' => '/privacy-policy',
 ]);
 

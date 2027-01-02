@@ -5,17 +5,17 @@ require_once __DIR__ . '/includes/layout.php';
 $config = solar_get_live_config();
 
 solar_render_header([
-    'title' => 'Contact SOLAR LUCKNOW | Free Solar Site Visit & Consultation',
-    'description' => 'Contact SOLAR LUCKNOW for rooftop solar panel installation quotes, free site inspections, WhatsApp support, or PM Surya Ghar subsidy guidance in Lucknow, UP.',
+    'title' => 'Contact ' . $config['brand_name'] . ' | Free Solar Site Visit & Consultation',
+    'description' => 'Contact ' . $config['brand_name'] . ' for rooftop solar panel installation quotes, free site inspections, WhatsApp support, or PM Surya Ghar subsidy guidance in Lucknow, UP.',
     'canonical' => '/contact',
 ]);
 
 solar_render_page_hero([
     'badge' => 'Lucknow Advisory Desk',
-    'title' => 'Contact SOLAR LUCKNOW',
+    'title' => 'Contact ' . $config['brand_name'],
     'subtitle' => 'Request a free rooftop survey, itemized solar quote, or subsidy documentation review anywhere in Lucknow and surrounding districts.',
     'image' => 'images/about-team-engineers.jpg',
-    'image_alt' => 'SOLAR LUCKNOW engineering team ready to assist with solar site inspections',
+    'image_alt' => $config['brand_name'] . ' engineering team ready to assist with solar site inspections',
     'breadcrumbs' => [
         ['label' => 'Home', 'href' => '/'],
         ['label' => 'Contact Us'],

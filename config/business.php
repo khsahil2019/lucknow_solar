@@ -2,14 +2,14 @@
 declare(strict_types=1);
 
 /**
- * Central configuration for SOLAR LUCKNOW (SolarLucknow).
+ * Central configuration for LUCKNOW SOLAR (LucknowSolar / lucknowsolar.in).
  * Update contact numbers, office address, verified stats, and pricing benchmarks here.
  */
 return [
-    'brand_name' => 'SOLAR LUCKNOW',
-    'brand_stylized' => 'SolarLucknow',
+    'brand_name' => 'LUCKNOW SOLAR',
+    'brand_stylized' => 'LucknowSolar',
     'tagline' => 'Power Your Future with the Sun.',
-    'domain' => 'https://solarlucknow.in',
+    'domain' => 'https://lucknowsolar.in',
     'city' => 'Lucknow',
     'state' => 'Uttar Pradesh',
     'country' => 'India',
@@ -34,8 +34,8 @@ return [
         'phone_display' => '+91 98000 00000',
         'phone_href' => 'tel:+919800000000',
         'whatsapp_number' => '919800000000',
-        'whatsapp_prefill' => 'Hello Solar Lucknow team, I would like to request a free solar consultation and site assessment.',
-        'email' => 'hello@solarlucknow.in',
+        'whatsapp_prefill' => 'Hello LucknowSolar team, I would like to request a free solar consultation and site assessment.',
+        'email' => 'hello@lucknowsolar.in',
         'address_line1' => 'Vibhuti Khand, Gomti Nagar (Office Address Placeholder)',
         'address_line2' => 'Lucknow, Uttar Pradesh',
         'postal_code' => '226010',

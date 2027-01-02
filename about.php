@@ -7,7 +7,7 @@ $about = $config['about'];
 
 solar_render_header([
     'title' => 'About Us | Solar Energy Company in Lucknow | ' . $config['brand_name'],
-    'description' => 'Learn about SOLAR LUCKNOW—our mission to bring clean, transparent, and dependable rooftop solar systems to homes, businesses, and industries in Lucknow, Uttar Pradesh.',
+    'description' => 'Learn about ' . $config['brand_name'] . '—our mission to bring clean, transparent, and dependable rooftop solar systems to homes, businesses, and industries in Lucknow, Uttar Pradesh.',
     'canonical' => '/about',
 ]);
 

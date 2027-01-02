@@ -128,22 +128,22 @@ $blogPosts = solar_get_blog_posts();
 <!-- 6. WHY CHOOSE SOLAR LUCKNOW -->
 <?php solar_render_why_choose(); ?>
 
-<!-- 7. OUR PROJECTS / GALLERY -->
+<!-- 7. OUR PROJECTS / GEOGRAPHICAL WORK GALLERY -->
 <section aria-labelledby="projects-heading" class="section">
   <div class="container">
     <div class="section-header-row">
       <div class="section-header">
-        <span class="eyebrow">Project Portfolio</span>
-        <h2 id="projects-heading">Solar Installations Gallery</h2>
-        <p>Explore residential, commercial, and industrial rooftop concepts tailored for Lucknow neighborhoods and industrial corridors.</p>
+        <span class="eyebrow">GPS-Verified Field Map &amp; Gallery</span>
+        <h2 id="projects-heading">Where Our Solar Work Is Installed Across Lucknow</h2>
+        <p>Explore our interactive geographical installation map and geotagged field photographs showing exact Lucknow localities, PIN codes, and elevated structures.</p>
       </div>
       <a href="<?= e(solar_url('/projects')) ?>" class="btn btn--navy">
-        View Full Project Gallery <?= solar_icon('arrow-right', 'icon-sm text-solar') ?>
+        View Full Map &amp; All Photos <?= solar_icon('arrow-right', 'icon-sm text-solar') ?>
       </a>
     </div>
 
     <div class="mt-10">
-      <?php solar_render_project_gallery('/'); ?>
+      <?php solar_render_project_gallery('/', 6); ?>
     </div>
   </div>
 </section>

@@ -28,7 +28,7 @@ $exportUrl = solar_url('/admin/export-enquiries.php') . '?' . http_build_query([
     </div>
   </div>
 
-  <form method="GET" action="<?= e(solar_url('/admin')) ?>" class="adm-grid adm-grid--4" style="margin-bottom:1.25rem; align-items:end;">
+  <form method="GET" action="<?= e(solar_url('/admin')) ?>" class="adm-grid adm-grid--filter" style="margin-bottom:1.25rem; align-items:end;">
     <input type="hidden" name="tab" value="enquiries">
     <div class="adm-field">
       <label for="lead-search">Search Name, Mobile, Email, PIN or Ref</label>
@@ -83,7 +83,7 @@ $exportUrl = solar_url('/admin/export-enquiries.php') . '?' . http_build_query([
         </thead>
         <tbody>
           <?php foreach ($filtered as $row):
-            $waLead = 'https://wa.me/91' . rawurlencode($row['mobileNumber']) . '?text=' . rawurlencode("Hello {$row['fullName']}, following up from SOLAR LUCKNOW regarding your enquiry {$row['referenceCode']} ({$row['serviceRequired']}).");
+            $waLead = 'https://wa.me/91' . rawurlencode($row['mobileNumber']) . '?text=' . rawurlencode("Hello {$row['fullName']}, following up from LUCKNOW SOLAR regarding your enquiry {$row['referenceCode']} ({$row['serviceRequired']}).");
             ?>
             <tr>
               <th>

@@ -114,6 +114,11 @@ function solar_ensure_sqlite_schema(PDO $pdo): void
             title TEXT NOT NULL,
             category TEXT NOT NULL,
             location TEXT NOT NULL,
+            zone_name TEXT NOT NULL DEFAULT 'Lucknow',
+            postal_code TEXT NOT NULL DEFAULT '',
+            latitude REAL NULL,
+            longitude REAL NULL,
+            installed_date TEXT NOT NULL DEFAULT '',
             capacity_label TEXT NOT NULL,
             system_type TEXT NOT NULL,
             highlights_json TEXT NOT NULL,
@@ -188,6 +193,25 @@ function solar_ensure_sqlite_schema(PDO $pdo): void
     }
     if (!in_array('updated_at', $colNames, true)) {
         $pdo->exec("ALTER TABLE enquiries ADD COLUMN updated_at TEXT NOT NULL DEFAULT ''");
+    }
+
+    // Migrate earlier projects table if geo coordinates/zone columns do not yet exist
+    $projCols = $pdo->query('PRAGMA table_info(projects)')->fetchAll();
+    $projColNames = array_column($projCols, 'name');
+    if (!in_array('zone_name', $projColNames, true)) {
+        $pdo->exec("ALTER TABLE projects ADD COLUMN zone_name TEXT NOT NULL DEFAULT 'Lucknow'");
+    }
+    if (!in_array('postal_code', $projColNames, true)) {
+        $pdo->exec("ALTER TABLE projects ADD COLUMN postal_code TEXT NOT NULL DEFAULT ''");
+    }
+    if (!in_array('latitude', $projColNames, true)) {
+        $pdo->exec('ALTER TABLE projects ADD COLUMN latitude REAL NULL');
+    }
+    if (!in_array('longitude', $projColNames, true)) {
+        $pdo->exec('ALTER TABLE projects ADD COLUMN longitude REAL NULL');
+    }
+    if (!in_array('installed_date', $projColNames, true)) {
+        $pdo->exec("ALTER TABLE projects ADD COLUMN installed_date TEXT NOT NULL DEFAULT ''");
     }
 
     $pdo->exec('CREATE INDEX IF NOT EXISTS idx_enquiries_created_at ON enquiries(created_at DESC);');

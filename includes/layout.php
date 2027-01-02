@@ -7,7 +7,7 @@ function solar_render_header(array $meta): void
 {
     $config = solar_get_live_config();
     $title = $meta['title'] ?? ($config['seo']['home_title'] ?? ($config['brand_name'] . ' | Rooftop Solar Company in Lucknow, UP'));
-    $description = $meta['description'] ?? ($config['seo']['home_description'] ?? 'SOLAR LUCKNOW provides residential, commercial, and industrial rooftop solar panel installations in Lucknow, Uttar Pradesh.');
+    $description = $meta['description'] ?? ($config['seo']['home_description'] ?? ($config['brand_name'] . ' provides residential, commercial, and industrial rooftop solar panel installations in Lucknow, Uttar Pradesh.'));
     $keywords = $meta['keywords'] ?? ($config['seo']['keywords'] ?? 'solar company in Lucknow, solar panel installation in Lucknow, best rooftop solar company in Lucknow');
     $canonicalPath = $meta['canonical'] ?? solar_current_route();
     $canonicalUrl = rtrim($config['domain'], '/') . ($canonicalPath === '/' ? '/' : '/' . ltrim($canonicalPath, '/'));
@@ -253,7 +253,7 @@ function solar_render_footer(): void
     ?>
   </main>
 
-  <footer class="site-footer">
+  <footer id="site-footer" class="site-footer">
     <div class="container footer-grid">
       <div class="footer-brand">
         <a href="<?= e(solar_url('/')) ?>" aria-label="<?= e($config['brand_name']) ?> Home">
@@ -312,7 +312,7 @@ function solar_render_footer(): void
     href="<?= e(solar_whatsapp_url($config)) ?>"
     target="_blank"
     rel="noopener noreferrer"
-    aria-label="Chat with SOLAR LUCKNOW on WhatsApp"
+    aria-label="Chat with <?= e($config['brand_name']) ?> on WhatsApp"
     class="floating-whatsapp"
   >
     <?= solar_icon('message-circle', 'icon-md text-solar') ?>
@@ -341,7 +341,7 @@ function solar_render_footer(): void
   <!-- Global Native Project Detail Lightbox Dialog -->
   <dialog id="project-lightbox" closedby="any" aria-labelledby="project-lightbox-title" class="solar-dialog modal-card modal-card--wide">
     <div class="lightbox-media">
-      <img id="lightbox-img" src="" alt="" width="1200" height="675">
+      <img id="lightbox-img" src="" alt="" width="1200" height="900">
       <button type="button" class="lightbox-close" aria-label="Close project detail view" data-close-lightbox>
         <?= solar_icon('x', 'icon-md') ?>
       </button>
@@ -350,13 +350,25 @@ function solar_render_footer(): void
     <div class="modal-card__body">
       <div class="lightbox-meta-row">
         <p id="lightbox-type" class="eyebrow"></p>
-        <span class="placeholder-badge">Design Placeholder Visual</span>
+        <span id="lightbox-verified-badge" class="verified-geo-badge">
+          <?= solar_icon('map-pinned', 'icon-xs') ?>
+          <span id="lightbox-verified-text">GPS-Verified Site Photo</span>
+        </span>
       </div>
       <h1 id="project-lightbox-title" class="lightbox-title"></h1>
+      <div id="lightbox-geo-strip" class="lightbox-geo-strip">
+        <span id="lightbox-location-chip" class="geo-chip"><?= solar_icon('map-pin', 'icon-xs text-green') ?> <span></span></span>
+        <span id="lightbox-coords-chip" class="geo-chip"><?= solar_icon('compass', 'icon-xs text-navy') ?> <span></span></span>
+        <span id="lightbox-date-chip" class="geo-chip"><?= solar_icon('calendar', 'icon-xs text-navy') ?> <span></span></span>
+      </div>
       <p id="lightbox-summary" class="lightbox-summary"></p>
       <ul id="lightbox-highlights" class="check-list lightbox-highlights"></ul>
       <div class="lightbox-actions">
-        <button type="button" class="btn btn--solar" id="lightbox-quote-btn">Request Similar System Quote</button>
+        <button type="button" class="btn btn--solar" id="lightbox-quote-btn">Book Free Site Visit Nearby</button>
+        <a href="#" target="_blank" rel="noopener noreferrer" id="lightbox-map-link" class="btn btn--navy" hidden>
+          <?= solar_icon('external-link', 'icon-sm text-solar') ?>
+          <span>Open Exact GPS on Google Maps</span>
+        </a>
         <button type="button" class="btn btn--outline" data-close-lightbox>Close</button>
       </div>
     </div>

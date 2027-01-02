@@ -3,37 +3,40 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/layout.php';
 $config = solar_get_live_config();
+$projectsAll = solar_get_projects();
+$realGeoCount = count(array_filter($projectsAll, fn ($p) => empty($p['is_placeholder'])));
+$siteCountLabel = $realGeoCount > 0 ? $realGeoCount . ' GPS-Verified Sites' : 'Lucknow & UP Portfolio';
 
 solar_render_header([
-    'title' => 'Solar Projects & Installation Gallery in Lucknow | SOLAR LUCKNOW',
-    'description' => 'Browse sample residential, commercial, and industrial solar panel installation concepts designed for Lucknow homes, offices, schools, and factories.',
+    'title' => 'Solar Projects & Geographical Map Gallery in Lucknow | ' . $config['brand_name'],
+    'description' => 'Explore completed solar installations across Lucknow — Indira Nagar, Aliganj, Jankipuram, Vikas Nagar, Rajajipuram, Dubagga, BKT, Sadrauna, and Mohanlalganj — pinned on an interactive geographical map with real GPS site photos.',
     'canonical' => '/projects',
 ]);
 
 solar_render_page_hero([
-    'badge' => 'Portfolio Showcase (Design Placeholders)',
-    'title' => 'Our Solar Projects & System Showcase',
-    'subtitle' => 'Filter sample residential, commercial, and industrial rooftop solar configurations tailored for Lucknow neighborhoods and surrounding industrial corridors.',
-    'image' => 'images/solar-farm-aerial.jpg',
-    'image_alt' => 'Aerial view of modern solar panel array',
+    'badge' => 'Field Installation Portfolio · ' . $siteCountLabel,
+    'title' => 'Where Our Solar Work Stands Across Lucknow',
+    'subtitle' => 'Inspect geotagged field installation photos with exact GPS coordinates, locality PIN codes, and an interactive geographical map of work completed across Lucknow & Uttar Pradesh.',
+    'image' => $projectsAll[0]['image'] ?? 'images/solar-farm-aerial.jpg',
+    'image_alt' => $projectsAll[0]['image_alt'] ?? 'Rooftop solar array installed in Lucknow',
     'breadcrumbs' => [
         ['label' => 'Home', 'href' => '/'],
-        ['label' => 'Our Projects'],
+        ['label' => 'Our Projects & Field Map'],
     ],
 ]);
 ?>
 
 <section class="section">
   <div class="container">
-    <?php solar_render_project_gallery('/projects'); ?>
+    <?php solar_render_project_gallery('/projects', 0); ?>
   </div>
 </section>
 
 <?php
 solar_render_cta_banner($config, [
     'source_page' => '/projects',
-    'title' => 'Want a Custom Rooftop Layout for Your Property?',
-    'subtitle' => 'Book a free physical site inspection in Lucknow to receive a shadow-checked engineering layout tailored to your exact terrace or shed roof.',
+    'title' => 'Want Our Team on Your Lucknow Rooftop Next?',
+    'subtitle' => 'Book a free physical site inspection in any Lucknow locality to get a custom height, shadow-checked structure design and net-metering quote.',
 ]);
 solar_render_footer();
 ?>

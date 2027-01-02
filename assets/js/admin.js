@@ -94,6 +94,7 @@
             activeImageTargetSelect.appendChild(opt);
           }
           activeImageTargetSelect.value = path;
+          activeImageTargetSelect.dispatchEvent(new Event('change', { bubbles: true }));
         }
         if (activeImageTargetPreview && previewSrc) {
           activeImageTargetPreview.src = previewSrc;
@@ -252,6 +253,193 @@
     });
     addLeadDialog.addEventListener('click', (e) => {
       if (e.target === addLeadDialog) addLeadDialog.close();
+    });
+  }
+
+  /* =========================================================
+     7. Project GPS Coordinate Paste Helper
+     ========================================================= */
+  const geoPasteInput = document.querySelector('[data-geo-paste]');
+  if (geoPasteInput) {
+    const latInput = document.querySelector('[data-geo-lat]');
+    const lngInput = document.querySelector('[data-geo-lng]');
+    geoPasteInput.addEventListener('input', () => {
+      const raw = geoPasteInput.value || '';
+      const nums = raw.match(/-?\d{1,3}\.\d{3,}/g);
+      if (nums && nums.length >= 2) {
+        const lat = Number(nums[0]);
+        const lng = Number(nums[1]);
+        if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+          if (latInput) {
+            latInput.value = String(lat);
+            latInput.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+          if (lngInput) {
+            lngInput.value = String(lng);
+            lngInput.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }
+      }
+    });
+  }
+
+  /* =========================================================
+     8. Sticky Side-by-Side Live Website Preview Sync
+     ========================================================= */
+  const previewPanel = document.querySelector('[data-live-preview-panel]');
+  const editorContainer = document.querySelector('.adm-split-editor');
+  if (previewPanel && editorContainer) {
+    const pulseTarget = (el) => {
+      el.classList.remove('is-just-changed');
+      void el.offsetWidth;
+      el.classList.add('is-just-changed');
+    };
+
+    const syncFieldToPreview = (control, animate = true) => {
+      const name = control.getAttribute('name');
+      if (!name) return;
+
+      // Update text targets
+      previewPanel.querySelectorAll(`[data-live-bind="${CSS.escape(name)}"]`).forEach((target) => {
+        let nextVal = control.value || '';
+        if (target.textContent !== nextVal) {
+          target.textContent = nextVal || '—';
+          if (animate) pulseTarget(target);
+        }
+      });
+
+      // Update image targets from image picker select or upload
+      const picker = control.closest('[data-image-picker]');
+      if (picker) {
+        const selectEl = picker.querySelector('[data-image-select]');
+        const fieldName = selectEl?.getAttribute('name');
+        const previewImg = picker.querySelector('[data-image-preview]');
+        if (fieldName && previewImg?.src) {
+          previewPanel.querySelectorAll(`[data-live-img="${CSS.escape(fieldName)}"]`).forEach((imgEl) => {
+            if (imgEl.src !== previewImg.src) {
+              imgEl.src = previewImg.src;
+              if (animate) pulseTarget(imgEl);
+            }
+          });
+        }
+      }
+    };
+
+    const syncCalcPreview = () => {
+      const calcBox = previewPanel.querySelector('[data-live-calc-preview]');
+      if (!calcBox) return;
+      const num = (n, fallback) => Number(editorContainer.querySelector(`[name="${n}"]`)?.value) || fallback;
+      const resMin = num('res_min', 55000);
+      const resMax = num('res_max', 68000);
+      const dailyYield = Math.max(1, num('daily_yield', 4.1));
+      const tariff = Math.max(1, num('tariff_res', 7.2));
+      const sampleBill = 4500;
+      const units = Math.round(sampleBill / tariff);
+      const kw = Math.max(1, Math.round(units / (dailyYield * 30)));
+      const costMin = kw * resMin;
+      const costMax = kw * resMax;
+      const monthlySavings = Math.round(Math.min(kw * dailyYield * 30, units * 0.95) * tariff);
+      const annual = monthlySavings * 12;
+      const payback = annual > 0 ? Math.max(1.5, ((costMin + costMax) / 2) / annual).toFixed(1) : '4.0';
+
+      const setCalc = (key, text) => {
+        const el = calcBox.querySelector(`[data-calc-out="${key}"]`);
+        if (el) el.textContent = text;
+      };
+      const fmt = (n) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
+      setCalc('kw', `${kw} kW`);
+      setCalc('cost', `${fmt(costMin)} – ${fmt(costMax)}`);
+      setCalc('monthly', `~${fmt(monthlySavings)}/mo`);
+      setCalc('payback', `~${payback} yrs`);
+    };
+
+    editorContainer.addEventListener('input', (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+      syncFieldToPreview(target, true);
+      if (target.closest('#c-phone, #c-auto-phone, #c-wa-same')) {
+        const hrefEl = editorContainer.querySelector('#c-phone-href');
+        const waEl = editorContainer.querySelector('#c-wa');
+        if (hrefEl) syncFieldToPreview(hrefEl, true);
+        if (waEl) syncFieldToPreview(waEl, true);
+      }
+      if (target.closest('[data-preset-wrap]')) {
+        const hiddenVal = target.closest('[data-preset-wrap]')?.querySelector('[data-preset-value]');
+        if (hiddenVal) syncFieldToPreview(hiddenVal, true);
+      }
+      syncCalcPreview();
+    });
+
+    editorContainer.addEventListener('change', (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (target.closest('[data-preset-wrap]')) {
+        const hiddenVal = target.closest('[data-preset-wrap]')?.querySelector('[data-preset-value]');
+        if (hiddenVal) syncFieldToPreview(hiddenVal, true);
+      } else {
+        syncFieldToPreview(target, true);
+      }
+      if (target.closest('#c-phone, #c-auto-phone, #c-wa-same')) {
+        const hrefEl = editorContainer.querySelector('#c-phone-href');
+        const waEl = editorContainer.querySelector('#c-wa');
+        if (hrefEl) syncFieldToPreview(hrefEl, true);
+        if (waEl) syncFieldToPreview(waEl, true);
+      }
+      syncCalcPreview();
+    });
+
+    // Initial hydrate on load without pulse animation
+    setTimeout(() => {
+      editorContainer.querySelectorAll('input, select, textarea').forEach((el) => {
+        syncFieldToPreview(el, false);
+      });
+      syncCalcPreview();
+    }, 30);
+
+    // Live Preview Tabs (Instant Spot vs Live Website Iframe)
+    const lpTabs = previewPanel.querySelectorAll('[data-lp-switch]');
+    const lpPanes = previewPanel.querySelectorAll('[data-lp-pane]');
+    const frameShell = previewPanel.querySelector('[data-lp-frame-shell]');
+    const iframeEl = previewPanel.querySelector('[data-lp-iframe]');
+
+    lpTabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-lp-switch');
+        lpTabs.forEach((b) => {
+          const act = b === btn;
+          b.classList.toggle('is-active', act);
+          b.setAttribute('aria-selected', String(act));
+        });
+        lpPanes.forEach((p) => {
+          p.hidden = p.getAttribute('data-lp-pane') !== mode;
+        });
+        if (mobileCollapseBtn) {
+          mobileCollapseBtn.setAttribute('aria-expanded', 'true');
+          mobileCollapseBtn.textContent = 'Hide ▴';
+        }
+      });
+    });
+
+    previewPanel.querySelectorAll('[data-lp-viewport]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        frameShell?.classList.toggle('is-mobile', btn.getAttribute('data-lp-viewport') === 'mobile');
+      });
+    });
+
+    previewPanel.querySelector('[data-lp-reload]')?.addEventListener('click', () => {
+      if (iframeEl) iframeEl.src = iframeEl.src;
+    });
+
+    const mobileCollapseBtn = previewPanel.querySelector('[data-lp-mobile-toggle]');
+    mobileCollapseBtn?.addEventListener('click', () => {
+      const expanded = mobileCollapseBtn.getAttribute('aria-expanded') === 'true';
+      const nextExpanded = !expanded;
+      mobileCollapseBtn.setAttribute('aria-expanded', String(nextExpanded));
+      mobileCollapseBtn.textContent = nextExpanded ? 'Hide ▴' : 'Show Preview ▾';
+      const activeMode = previewPanel.querySelector('.lp-tab-btn.is-active')?.getAttribute('data-lp-switch') || 'spot';
+      lpPanes.forEach((p) => {
+        p.hidden = !nextExpanded || p.getAttribute('data-lp-pane') !== activeMode;
+      });
     });
   }
 })();

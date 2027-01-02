@@ -61,6 +61,9 @@ function solar_admin_handle_post(array $admin): void
 
     $redirect = function (string $tab, string $msg, string $type = 'success', array $extra = []) {
         solar_admin_flash_set($type, $msg);
+        if ($type === 'success' && !isset($extra['saved'])) {
+            $extra['saved'] = 1;
+        }
         header('Location: ' . solar_admin_tab_url($tab, $extra));
         exit;
     };
@@ -189,10 +192,10 @@ function solar_admin_handle_post(array $admin): void
                 }
 
                 $brandPayload = [
-                    'brand_name' => trim((string) ($_POST['brand_name'] ?? 'SOLAR LUCKNOW')) ?: 'SOLAR LUCKNOW',
-                    'brand_stylized' => trim((string) ($_POST['brand_stylized'] ?? 'SolarLucknow')) ?: 'SolarLucknow',
+                    'brand_name' => trim((string) ($_POST['brand_name'] ?? 'LUCKNOW SOLAR')) ?: 'LUCKNOW SOLAR',
+                    'brand_stylized' => trim((string) ($_POST['brand_stylized'] ?? 'LucknowSolar')) ?: 'LucknowSolar',
                     'tagline' => trim((string) ($_POST['tagline'] ?? '')),
-                    'domain' => rtrim(trim((string) ($_POST['domain'] ?? 'https://solarlucknow.in')), '/'),
+                    'domain' => rtrim(trim((string) ($_POST['domain'] ?? 'https://lucknowsolar.in')), '/'),
                     'city' => $city,
                     'state' => $state,
                     'country' => 'India',
@@ -461,11 +464,26 @@ function solar_admin_handle_post(array $admin): void
                     ? solar_clean_string_list($_POST['highlights'])
                     : solar_parse_lines((string) ($_POST['highlights_lines'] ?? ''));
 
+                $locationStr = trim((string) ($_POST['location'] ?? ''));
+                $postalCode = trim((string) ($_POST['postal_code'] ?? ''));
+                if ($postalCode === '' && preg_match('/\b([1-8]\d{5})\b/', $locationStr, $pinMatch)) {
+                    $postalCode = $pinMatch[1];
+                }
+                $latRaw = trim((string) ($_POST['latitude'] ?? ''));
+                $lngRaw = trim((string) ($_POST['longitude'] ?? ''));
+                $latVal = is_numeric($latRaw) ? (float) $latRaw : null;
+                $lngVal = is_numeric($lngRaw) ? (float) $lngRaw : null;
+
                 solar_upsert_project($id > 0 ? $id : null, [
                     'slug' => $slug,
                     'title' => $title,
                     'category' => trim((string) ($_POST['category'] ?? 'Residential')),
-                    'location' => trim((string) ($_POST['location'] ?? '')),
+                    'location' => $locationStr,
+                    'zone_name' => trim((string) ($_POST['zone_name'] ?? 'Lucknow')),
+                    'postal_code' => $postalCode,
+                    'latitude' => $latVal,
+                    'longitude' => $lngVal,
+                    'installed_date' => trim((string) ($_POST['installed_date'] ?? '')),
                     'capacity_label' => trim((string) ($_POST['capacity_label'] ?? '')),
                     'system_type' => trim((string) ($_POST['system_type'] ?? '')),
                     'highlights' => $highlights,
@@ -706,7 +724,7 @@ function solar_admin_handle_post(array $admin): void
                     'excerpt' => trim((string) ($_POST['excerpt'] ?? '')),
                     'image' => $img,
                     'image_alt' => trim((string) ($_POST['image_alt'] ?? $title)),
-                    'author' => trim((string) ($_POST['author'] ?? 'SOLAR LUCKNOW Engineering Desk')),
+                    'author' => trim((string) ($_POST['author'] ?? 'LUCKNOW SOLAR Engineering Desk')),
                     'seo_description' => trim((string) ($_POST['seo_description'] ?? '')),
                     'sections' => $sections,
                     'is_published' => !empty($_POST['is_published']),

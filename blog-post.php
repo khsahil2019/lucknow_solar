@@ -14,7 +14,7 @@ if (!$post) {
 }
 
 solar_render_header([
-    'title' => $post['title'] . ' | SOLAR LUCKNOW Blog',
+    'title' => $post['title'] . ' | ' . $config['brand_name'] . ' Blog',
     'description' => $post['seo_description'],
     'canonical' => '/blog/' . $post['slug'],
 ]);

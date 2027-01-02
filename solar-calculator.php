@@ -5,7 +5,7 @@ require_once __DIR__ . '/includes/layout.php';
 $config = solar_get_live_config();
 
 solar_render_header([
-    'title' => 'Solar Savings & System Price Calculator Lucknow | SOLAR LUCKNOW',
+    'title' => 'Solar Savings & System Price Calculator Lucknow | ' . $config['brand_name'],
     'description' => 'Calculate your recommended kW solar system size, approximate installation cost in Lucknow, monthly & annual electricity bill savings, and estimated payback period.',
     'canonical' => '/solar-calculator',
 ]);

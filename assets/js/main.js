@@ -141,6 +141,10 @@
         const propSelect = form.querySelector('[name="propertyType"]');
         if (propSelect) propSelect.value = opts.property;
       }
+      if (opts.city) {
+        const cityInputEl = form.querySelector('[name="cityOrPincode"]');
+        if (cityInputEl) cityInputEl.value = opts.city;
+      }
       if (opts.bill) {
         const billInput = form.querySelector('[name="monthlyBill"]');
         if (billInput) billInput.value = opts.bill;
@@ -164,6 +168,7 @@
       openConsultationModal({
         service: btn.getAttribute('data-service') || '',
         property: btn.getAttribute('data-property') || '',
+        city: btn.getAttribute('data-city') || '',
         bill: btn.getAttribute('data-bill') || '',
         source: btn.getAttribute('data-source') || '',
         heading: btn.getAttribute('data-heading') || '',
@@ -435,91 +440,572 @@
   });
 
   /* =========================================================
-     6. Project Gallery Filters & Native Lightbox Modal
+     6. Geographical Project Map, Gallery Filters & Lightbox
      ========================================================= */
   const lightbox = document.getElementById('project-lightbox');
   enableLightDismissFallback(lightbox);
-  let activeProjectCategory = 'Residential';
+  let activeLightboxData = null;
+  let activeLightboxSource = '/projects';
+
+  function openProjectLightbox(data, sourcePage = '/projects') {
+    if (!lightbox || !data) return;
+    activeLightboxData = data;
+    activeLightboxSource = sourcePage;
+
+    const img = document.getElementById('lightbox-img');
+    if (img) {
+      img.src = data.image || '';
+      img.alt = data.imageAlt || data.title || '';
+    }
+    const badge = document.getElementById('lightbox-badge');
+    if (badge) {
+      badge.textContent = data.zoneName
+        ? `${data.zoneName} · ${data.capacityLabel || data.category}`
+        : `${data.category} · ${data.capacityLabel || ''}`;
+    }
+
+    const typeEl = document.getElementById('lightbox-type');
+    if (typeEl) typeEl.textContent = data.systemType || '';
+
+    const verWrap = document.getElementById('lightbox-verified-badge');
+    const verText = document.getElementById('lightbox-verified-text');
+    if (verWrap && verText) {
+      verWrap.classList.toggle('verified-geo-badge--placeholder', Boolean(data.isPlaceholder));
+      verText.textContent = data.isPlaceholder
+        ? 'Sample Design Placeholder'
+        : 'GPS-Verified Field Site';
+    }
+
+    const titleEl = document.getElementById('lightbox-title');
+    if (titleEl) titleEl.textContent = data.title || '';
+
+    const locChip = document.getElementById('lightbox-location-chip');
+    if (locChip) {
+      const span = locChip.querySelector('span');
+      if (span) span.textContent = data.location || '';
+      locChip.hidden = !data.location;
+    }
+
+    const coordsChip = document.getElementById('lightbox-coords-chip');
+    const lat = data.latitude ?? data.lat;
+    const lng = data.longitude ?? data.lng;
+    const hasCoords = lat !== null && lat !== undefined && lng !== null && lng !== undefined && !Number.isNaN(Number(lat));
+    if (coordsChip) {
+      const span = coordsChip.querySelector('span');
+      if (hasCoords && span) {
+        span.textContent = `${Number(lat).toFixed(5)}°N, ${Number(lng).toFixed(5)}°E`;
+        coordsChip.hidden = false;
+      } else {
+        coordsChip.hidden = true;
+      }
+    }
+
+    const dateChip = document.getElementById('lightbox-date-chip');
+    if (dateChip) {
+      const span = dateChip.querySelector('span');
+      if (data.installedDate && span) {
+        span.textContent = `Captured: ${data.installedDate}`;
+        dateChip.hidden = false;
+      } else {
+        dateChip.hidden = true;
+      }
+    }
+
+    const mapLink = document.getElementById('lightbox-map-link');
+    const mapsUrl = data.mapsUrl || (hasCoords ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}` : '');
+    if (mapLink) {
+      if (mapsUrl) {
+        mapLink.href = mapsUrl;
+        mapLink.hidden = false;
+      } else {
+        mapLink.hidden = true;
+      }
+    }
+
+    const summaryEl = document.getElementById('lightbox-summary');
+    if (summaryEl) summaryEl.textContent = data.summary || '';
+
+    const listEl = document.getElementById('lightbox-highlights');
+    if (listEl) {
+      listEl.innerHTML = '';
+      (data.highlights || []).forEach((h) => {
+        const li = document.createElement('li');
+        li.innerHTML = '<svg class="icon-svg icon-sm text-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
+        const span = document.createElement('span');
+        span.textContent = h;
+        li.appendChild(span);
+        listEl.appendChild(li);
+      });
+    }
+
+    lightbox.showModal();
+  }
+
+  document.getElementById('lightbox-quote-btn')?.addEventListener('click', () => {
+    const data = activeLightboxData;
+    lightbox?.close();
+    if (!data) return;
+    openConsultationModal({
+      property: data.category || 'Residential',
+      city: data.location || '',
+      source: activeLightboxSource,
+      heading: `Book Free Site Survey Near ${data.postalCode || data.zoneName || 'Lucknow'}`,
+    });
+  });
+
+  document.querySelectorAll('[data-close-lightbox]').forEach((btn) => {
+    btn.addEventListener('click', () => lightbox?.close());
+  });
+
+  let leafletPromise = null;
+  function loadLeafletLibrary() {
+    if (window.L) return Promise.resolve(window.L);
+    if (leafletPromise) return leafletPromise;
+
+    leafletPromise = new Promise((resolve, reject) => {
+      const cssId = 'solar-leaflet-css';
+      if (!document.getElementById(cssId)) {
+        const link = document.createElement('link');
+        link.id = cssId;
+        link.rel = 'stylesheet';
+        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        document.head.appendChild(link);
+      }
+
+      const script = document.createElement('script');
+      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      script.async = true;
+      const timer = setTimeout(() => {
+        leafletPromise = null;
+        reject(new Error('Leaflet load timed out'));
+      }, 6000);
+      script.onload = () => {
+        clearTimeout(timer);
+        if (window.L) resolve(window.L);
+        else {
+          leafletPromise = null;
+          reject(new Error('Leaflet unavailable'));
+        }
+      };
+      script.onerror = () => {
+        clearTimeout(timer);
+        leafletPromise = null;
+        reject(new Error('Leaflet CDN unavailable'));
+      };
+      document.head.appendChild(script);
+    });
+    return leafletPromise;
+  }
 
   document.querySelectorAll('[data-project-gallery]').forEach((gallery) => {
+    const sourcePage = gallery.getAttribute('data-source-page') || '/projects';
+    const initialLimit = Number(gallery.getAttribute('data-initial-limit') || '0');
+    let geoPoints = [];
+    try {
+      geoPoints = JSON.parse(gallery.getAttribute('data-geo-points') || '[]');
+    } catch {
+      geoPoints = [];
+    }
+
     const pills = gallery.querySelectorAll('[data-filter-cat]');
+    const zoneSelect = gallery.querySelector('[data-filter-zone]');
+    const searchInput = gallery.querySelector('[data-filter-search]');
     const cards = gallery.querySelectorAll('[data-project-card]');
+    const countEl = gallery.querySelector('[data-gallery-count]');
+    const emptyEl = gallery.querySelector('[data-gallery-empty]');
+    const moreCta = gallery.querySelector('[data-gallery-more-cta]');
+    const showAllBtn = gallery.querySelector('[data-show-all-projects]');
+    const resetFiltersBtn = gallery.querySelector('[data-reset-gallery-filters]');
+
+    const vectorMapEl = gallery.querySelector('[data-vector-map]');
+    const leafletMapEl = gallery.querySelector('[data-leaflet-map]');
+    const pinsLayer = gallery.querySelector('[data-geo-pins-layer]');
+    const regionalTray = gallery.querySelector('[data-geo-regional-tray]');
+    const locItems = gallery.querySelectorAll('[data-select-geo-id]');
+    const mapModeBtns = gallery.querySelectorAll('[data-map-mode]');
+    const spotBox = gallery.querySelector('[data-geo-active-spot]');
+
+    let currentCat = 'All';
+    let currentZone = 'All';
+    let currentQuery = '';
+    let userExpandedAll = initialLimit <= 0;
+    let selectedGeoId = geoPoints[0]?.id || null;
+    let currentMapMode = 'corridor';
+    let leafletInstance = null;
+    let leafletLayer = null;
+    const leafletMarkers = new Map();
+
+    // Compute collision-free radar offsets for close-proximity pins within Lucknow bounds
+    const LKO_MIN_LAT = 26.67;
+    const LKO_MAX_LAT = 27.155;
+    const LKO_MIN_LNG = 80.82;
+    const LKO_MAX_LNG = 81.055;
+    const positionedGeoPoints = [];
+    geoPoints.forEach((pt) => {
+      const inLucknow = pt.lat >= 26.55 && pt.lat <= 27.25 && pt.lng >= 80.70 && pt.lng <= 81.20;
+      if (!inLucknow) {
+        positionedGeoPoints.push({ ...pt, inLucknow: false });
+        return;
+      }
+      let baseX = ((pt.lng - LKO_MIN_LNG) / (LKO_MAX_LNG - LKO_MIN_LNG)) * 100;
+      let baseY = ((LKO_MAX_LAT - pt.lat) / (LKO_MAX_LAT - LKO_MIN_LAT)) * 100;
+      let collisionIdx = 0;
+      for (const prev of positionedGeoPoints) {
+        if (!prev.inLucknow) continue;
+        if (Math.hypot(prev.xPct - baseX, prev.yPct - baseY) < 3.6) {
+          collisionIdx++;
+        }
+      }
+      if (collisionIdx > 0) {
+        const angle = collisionIdx * 1.45;
+        const r = 3.2 + collisionIdx * 0.8;
+        baseX += Math.cos(angle) * r;
+        baseY += Math.sin(angle) * r;
+      }
+      positionedGeoPoints.push({
+        ...pt,
+        inLucknow: true,
+        xPct: Math.min(92, Math.max(8, baseX)),
+        yPct: Math.min(86, Math.max(16, baseY)),
+      });
+    });
+
+    function getGeoPoint(id) {
+      return positionedGeoPoints.find((p) => p.id === id) || positionedGeoPoints[0] || null;
+    }
+
+    function updateSpotCard(pt) {
+      if (!spotBox || !pt) return;
+      const sImg = spotBox.querySelector('[data-spot-img]');
+      const sZone = spotBox.querySelector('[data-spot-zone]');
+      const sCoords = spotBox.querySelector('[data-spot-coords]');
+      const sTitle = spotBox.querySelector('[data-spot-title]');
+      const sLoc = spotBox.querySelector('[data-spot-loc]');
+      const sGmaps = spotBox.querySelector('[data-spot-gmaps]');
+      if (sImg) {
+        sImg.src = pt.image;
+        sImg.alt = pt.imageAlt || pt.title;
+      }
+      if (sZone) sZone.textContent = pt.zone || pt.category;
+      if (sCoords) sCoords.textContent = `${Number(pt.lat).toFixed(4)}°N, ${Number(pt.lng).toFixed(4)}°E`;
+      if (sTitle) sTitle.textContent = pt.title;
+      if (sLoc) sLoc.textContent = pt.location;
+      if (sGmaps) sGmaps.href = pt.mapsUrl || '#';
+    }
+
+    function selectGeoPin(id, panMap = true) {
+      const pt = getGeoPoint(id);
+      if (!pt) return;
+      selectedGeoId = pt.id;
+      updateSpotCard(pt);
+
+      gallery.querySelectorAll('.geo-pin').forEach((pinEl) => {
+        const isSel = Number(pinEl.getAttribute('data-pin-id')) === pt.id;
+        pinEl.classList.toggle('is-selected', isSel);
+        pinEl.setAttribute('aria-pressed', String(isSel));
+      });
+
+      locItems.forEach((btn) => {
+        const isSel = Number(btn.getAttribute('data-select-geo-id')) === pt.id;
+        btn.classList.toggle('is-selected', isSel);
+        if (isSel && !panMap) {
+          btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      });
+
+      if (panMap && leafletInstance && currentMapMode === 'street') {
+        const m = leafletMarkers.get(pt.id);
+        if (m) {
+          leafletInstance.setView([pt.lat, pt.lng], 13, { animate: true });
+          m.openPopup();
+        }
+      }
+    }
+
+    spotBox?.querySelector('[data-spot-inspect]')?.addEventListener('click', () => {
+      const pt = getGeoPoint(selectedGeoId);
+      if (!pt) return;
+      openProjectLightbox({
+        ...pt,
+        zoneName: pt.zone,
+        latitude: pt.lat,
+        longitude: pt.lng,
+      }, sourcePage);
+    });
+
+    function pointMatchesFilters(pt) {
+      const matchCat = currentCat === 'All' || pt.category === currentCat;
+      const matchZone = currentZone === 'All' || pt.zone === currentZone;
+      const text = `${pt.title} ${pt.location} ${pt.zone} ${pt.postalCode}`.toLowerCase();
+      const matchQuery = currentQuery === '' || text.includes(currentQuery);
+      return matchCat && matchZone && matchQuery;
+    }
+
+    function renderVectorPins(filteredIds) {
+      if (!pinsLayer) return;
+      pinsLayer.innerHTML = '';
+      if (regionalTray) {
+        regionalTray.innerHTML = '';
+        regionalTray.hidden = true;
+      }
+
+      positionedGeoPoints.forEach((pt) => {
+        if (!filteredIds.has(pt.id)) return;
+        const pinBtn = document.createElement('button');
+        pinBtn.type = 'button';
+        pinBtn.className = 'geo-pin' + (pt.id === selectedGeoId ? ' is-selected' : '');
+        pinBtn.setAttribute('data-pin-id', String(pt.id));
+        pinBtn.setAttribute('aria-pressed', String(pt.id === selectedGeoId));
+        pinBtn.setAttribute('aria-label', `${pt.title} in ${pt.location}`);
+        pinBtn.title = `${pt.title} (${pt.postalCode || pt.zone})`;
+
+        const numSpan = document.createElement('span');
+        numSpan.textContent = String(pt.num);
+        pinBtn.appendChild(numSpan);
+
+        pinBtn.addEventListener('click', () => selectGeoPin(pt.id, false));
+
+        if (pt.inLucknow) {
+          pinBtn.style.left = `${pt.xPct.toFixed(2)}%`;
+          pinBtn.style.top = `${pt.yPct.toFixed(2)}%`;
+          pinsLayer.appendChild(pinBtn);
+        } else if (regionalTray) {
+          pinBtn.classList.add('geo-pin--regional');
+          const lbl = document.createElement('small');
+          lbl.textContent = pt.location.split(',')[0];
+          pinBtn.appendChild(lbl);
+          regionalTray.appendChild(pinBtn);
+          regionalTray.hidden = false;
+        }
+      });
+    }
+
+    function syncLeafletMarkers(filteredIds) {
+      if (!leafletInstance || !leafletLayer || !window.L) return;
+      leafletLayer.clearLayers();
+      leafletMarkers.clear();
+
+      const L = window.L;
+      const boundsPts = [];
+      positionedGeoPoints.forEach((pt) => {
+        if (!filteredIds.has(pt.id)) return;
+        boundsPts.push([pt.lat, pt.lng]);
+
+        const icon = L.divIcon({
+          className: 'solar-leaflet-pin-wrap',
+          html: `<div class="solar-leaflet-pin${pt.id === selectedGeoId ? ' is-selected' : ''}">${pt.num}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+        });
+
+        const popupWrap = document.createElement('div');
+        popupWrap.className = 'solar-leaflet-popup';
+        const pImg = document.createElement('img');
+        pImg.src = pt.image;
+        pImg.alt = pt.title;
+        const pTitle = document.createElement('strong');
+        pTitle.textContent = pt.title;
+        const pLoc = document.createElement('span');
+        pLoc.textContent = `${pt.location} (${Number(pt.lat).toFixed(4)}°N, ${Number(pt.lng).toFixed(4)}°E)`;
+        const pBtn = document.createElement('button');
+        pBtn.type = 'button';
+        pBtn.className = 'solar-leaflet-popup-btn';
+        pBtn.textContent = 'Inspect Full Photo →';
+        pBtn.addEventListener('click', () => {
+          openProjectLightbox({
+            ...pt,
+            zoneName: pt.zone,
+            latitude: pt.lat,
+            longitude: pt.lng,
+          }, sourcePage);
+        });
+        popupWrap.appendChild(pImg);
+        popupWrap.appendChild(pTitle);
+        popupWrap.appendChild(pLoc);
+        popupWrap.appendChild(pBtn);
+
+        const marker = L.marker([pt.lat, pt.lng], { icon })
+          .bindPopup(popupWrap, { maxWidth: 260 })
+          .on('click', () => selectGeoPin(pt.id, false));
+        marker.addTo(leafletLayer);
+        leafletMarkers.set(pt.id, marker);
+      });
+
+      if (boundsPts.length > 0) {
+        leafletInstance.fitBounds(L.latLngBounds(boundsPts), { padding: [32, 32], maxZoom: 12 });
+      }
+    }
+
+    function applyGalleryFilters() {
+      const hasActiveFilter = currentCat !== 'All' || currentZone !== 'All' || currentQuery !== '';
+      const filteredIds = new Set();
+      positionedGeoPoints.forEach((pt) => {
+        if (pointMatchesFilters(pt)) filteredIds.add(pt.id);
+      });
+
+      // Keep selection valid
+      if (!filteredIds.has(selectedGeoId) && filteredIds.size > 0) {
+        selectedGeoId = filteredIds.values().next().value;
+      }
+
+      // Directory list filtering
+      locItems.forEach((btn) => {
+        const id = Number(btn.getAttribute('data-select-geo-id'));
+        const li = btn.closest('li');
+        if (li) li.hidden = !filteredIds.has(id);
+      });
+
+      // Card grid filtering
+      let visibleCount = 0;
+      cards.forEach((card) => {
+        const cardCat = card.getAttribute('data-category') || '';
+        const cardZone = card.getAttribute('data-zone') || '';
+        const cardSearch = card.getAttribute('data-search-text') || '';
+        const isExtra = card.hasAttribute('data-initial-extra');
+
+        const matches =
+          (currentCat === 'All' || cardCat === currentCat) &&
+          (currentZone === 'All' || cardZone === currentZone) &&
+          (currentQuery === '' || cardSearch.includes(currentQuery));
+
+        const showCard = matches && (hasActiveFilter || userExpandedAll || !isExtra);
+        card.hidden = !showCard;
+        if (showCard) visibleCount++;
+      });
+
+      if (countEl) {
+        countEl.innerHTML = `Showing <strong>${visibleCount}</strong> of <strong>${cards.length}</strong> geotagged field sites`;
+      }
+      if (emptyEl) {
+        emptyEl.hidden = filteredIds.size > 0;
+      }
+      if (moreCta) {
+        moreCta.hidden = hasActiveFilter || userExpandedAll;
+      }
+
+      renderVectorPins(filteredIds);
+      updateSpotCard(getGeoPoint(selectedGeoId));
+      syncLeafletMarkers(filteredIds);
+    }
+
+    mapModeBtns.forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const nextMode = btn.getAttribute('data-map-mode') || 'corridor';
+        if (nextMode === currentMapMode) return;
+        currentMapMode = nextMode;
+
+        mapModeBtns.forEach((b) => {
+          const isAct = b === btn;
+          b.classList.toggle('is-active', isAct);
+          b.setAttribute('aria-pressed', String(isAct));
+        });
+
+        if (nextMode === 'corridor') {
+          if (vectorMapEl) vectorMapEl.hidden = false;
+          if (leafletMapEl) leafletMapEl.hidden = true;
+          return;
+        }
+
+        if (leafletMapEl) leafletMapEl.hidden = false;
+        if (vectorMapEl) vectorMapEl.hidden = true;
+
+        try {
+          const L = await loadLeafletLibrary();
+          if (!leafletInstance && leafletMapEl) {
+            leafletInstance = L.map(leafletMapEl, { scrollWheelZoom: false }).setView([26.885, 80.935], 11);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+              attribution: '&copy; OpenStreetMap contributors',
+              maxZoom: 18,
+            }).addTo(leafletInstance);
+            leafletLayer = L.layerGroup().addTo(leafletInstance);
+          }
+          setTimeout(() => {
+            leafletInstance?.invalidateSize();
+            applyGalleryFilters();
+          }, 80);
+        } catch {
+          // Graceful offline/CDN fallback back to built-in Lucknow Geo Radar
+          currentMapMode = 'corridor';
+          mapModeBtns.forEach((b) => {
+            const isRad = b.getAttribute('data-map-mode') === 'corridor';
+            b.classList.toggle('is-active', isRad);
+            b.setAttribute('aria-pressed', String(isRad));
+          });
+          if (vectorMapEl) vectorMapEl.hidden = false;
+          if (leafletMapEl) leafletMapEl.hidden = true;
+          announcePolite('Loaded offline Lucknow Geo Radar map view.');
+        }
+      });
+    });
+
+    locItems.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.getAttribute('data-select-geo-id'));
+        selectGeoPin(id, true);
+      });
+    });
+
+    gallery.querySelectorAll('[data-focus-on-map]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.getAttribute('data-focus-on-map'));
+        selectGeoPin(id, true);
+        gallery.querySelector('.geo-explorer')?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+      });
+    });
 
     pills.forEach((pill) => {
       pill.addEventListener('click', () => {
-        const cat = pill.getAttribute('data-filter-cat') || 'All';
+        currentCat = pill.getAttribute('data-filter-cat') || 'All';
         pills.forEach((p) => {
           const active = p === pill;
           p.classList.toggle('is-active', active);
           p.setAttribute('aria-pressed', String(active));
         });
-        cards.forEach((card) => {
-          const cardCat = card.getAttribute('data-category');
-          card.hidden = cat !== 'All' && cardCat !== cat;
-        });
+        applyGalleryFilters();
       });
+    });
+
+    zoneSelect?.addEventListener('change', () => {
+      currentZone = zoneSelect.value || 'All';
+      applyGalleryFilters();
+    });
+
+    searchInput?.addEventListener('input', () => {
+      currentQuery = searchInput.value.trim().toLowerCase();
+      applyGalleryFilters();
+    });
+
+    showAllBtn?.addEventListener('click', () => {
+      userExpandedAll = true;
+      applyGalleryFilters();
+    });
+
+    resetFiltersBtn?.addEventListener('click', () => {
+      currentCat = 'All';
+      currentZone = 'All';
+      currentQuery = '';
+      pills.forEach((p, idx) => {
+        p.classList.toggle('is-active', idx === 0);
+        p.setAttribute('aria-pressed', String(idx === 0));
+      });
+      if (zoneSelect) zoneSelect.value = 'All';
+      if (searchInput) searchInput.value = '';
+      applyGalleryFilters();
     });
 
     gallery.querySelectorAll('[data-open-project]').forEach((trigger) => {
       trigger.addEventListener('click', () => {
-        if (!lightbox) return;
         let data;
         try {
           data = JSON.parse(trigger.getAttribute('data-open-project') || '{}');
         } catch {
           return;
         }
-        activeProjectCategory = data.category || 'Residential';
-
-        const img = document.getElementById('lightbox-img');
-        if (img) {
-          img.src = data.image || '';
-          img.alt = data.imageAlt || '';
-        }
-        const badge = document.getElementById('lightbox-badge');
-        if (badge) badge.textContent = `${data.category} · ${data.capacityLabel}`;
-
-        const typeEl = document.getElementById('lightbox-type');
-        if (typeEl) typeEl.textContent = data.systemType || '';
-
-        const titleEl = document.getElementById('lightbox-title');
-        if (titleEl) titleEl.textContent = data.title || '';
-
-        const summaryEl = document.getElementById('lightbox-summary');
-        if (summaryEl) summaryEl.textContent = data.summary || '';
-
-        const listEl = document.getElementById('lightbox-highlights');
-        if (listEl) {
-          listEl.innerHTML = '';
-          (data.highlights || []).forEach((h) => {
-            const li = document.createElement('li');
-            li.innerHTML = '<svg class="icon-svg icon-sm text-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
-            const span = document.createElement('span');
-            span.textContent = h;
-            li.appendChild(span);
-            listEl.appendChild(li);
-          });
-        }
-
-        const quoteBtn = document.getElementById('lightbox-quote-btn');
-        if (quoteBtn) {
-          quoteBtn.onclick = () => {
-            lightbox.close();
-            openConsultationModal({
-              property: activeProjectCategory,
-              source: gallery.getAttribute('data-source-page') || '/projects',
-              heading: `Request Proposal Like ${data.capacityLabel || 'Sample Project'}`,
-            });
-          };
-        }
-
-        lightbox.showModal();
+        openProjectLightbox(data, sourcePage);
       });
     });
-  });
 
-  document.querySelectorAll('[data-close-lightbox]').forEach((btn) => {
-    btn.addEventListener('click', () => lightbox?.close());
+    applyGalleryFilters();
   });
 
   /* =========================================================
@@ -691,7 +1177,7 @@
         if (successBox) {
           const waNum = form.getAttribute('data-whatsapp-number') || '919800000000';
           const waText = encodeURIComponent(
-            `Hello Solar Lucknow, I submitted enquiry reference ${data.referenceCode} for ${payload.serviceRequired}.`
+            `Hello LucknowSolar team, I submitted enquiry reference ${data.referenceCode} for ${payload.serviceRequired}.`
           );
 
           successBox.innerHTML = '';

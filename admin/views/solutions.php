@@ -119,15 +119,7 @@ if (!$editing && $catFilter !== 'all') {
         <?= solar_admin_image_field('image', 'Service Card & Banner Photo', $editing['image'], $mediaAssets) ?>
       </div>
 
-      <div class="adm-grid adm-grid--3 mt-4">
-        <div class="adm-field">
-          <label for="sol-alt">Image Alt Text</label>
-          <input id="sol-alt" name="image_alt" type="text" value="<?= e($editing['image_alt']) ?>" class="adm-input">
-        </div>
-        <div class="adm-field">
-          <label for="sol-order">Display Sort Order</label>
-          <input id="sol-order" name="sort_order" type="number" value="<?= (int) $editing['sort_order'] ?>" class="adm-input">
-        </div>
+      <div class="adm-grid adm-grid--2 mt-4">
         <div class="adm-field">
           <label for="sol-status">Visibility Status</label>
           <select id="sol-status" name="is_active" class="adm-select">
@@ -135,61 +127,74 @@ if (!$editing && $catFilter !== 'all') {
             <option value="0" <?= empty($editing['is_active']) ? 'selected' : '' ?>>Hidden Draft (Admin Only)</option>
           </select>
         </div>
-      </div>
-
-      <div class="adm-grid adm-grid--2 mt-4">
-        <?= solar_admin_repeater_single(
-            'ideal_for',
-            'Ideal For (Customer Segments)',
-            $editing['ideal_for'] ?? [],
-            '+ Add Ideal Customer',
-            'e.g. Independent homes & duplexes in Lucknow'
-        ) ?>
-        <?= solar_admin_repeater_single(
-            'process_steps',
-            'Execution Workflow Steps',
-            $editing['process_steps'] ?? [],
-            '+ Add Workflow Step',
-            'e.g. Rooftop shadow survey & load sizing'
-        ) ?>
-      </div>
-
-      <div class="adm-grid adm-grid--2 mt-4">
-        <?= solar_admin_repeater_pair(
-            'benefit_title',
-            'benefit_detail',
-            'Key Benefits',
-            $editing['key_benefits'] ?? [],
-            'title',
-            'detail',
-            'Benefit Title',
-            'Explanation of customer benefit...',
-            '+ Add Key Benefit'
-        ) ?>
-        <?= solar_admin_repeater_pair(
-            'spec_label',
-            'spec_value',
-            'Technical Specifications',
-            $editing['specs'] ?? [],
-            'label',
-            'value',
-            'Spec Label (e.g. Panels)',
-            'Spec Value (e.g. Tier-1 Mono-PERC / TOPCon)',
-            '+ Add Specification'
-        ) ?>
-      </div>
-
-      <div class="adm-grid adm-grid--2 mt-4">
         <div class="adm-field">
-          <label for="sol-seo-title">SEO Page Title</label>
-          <input id="sol-seo-title" name="seo_title" type="text" value="<?= e($editing['seo_title']) ?>" class="adm-input">
-        </div>
-        <div class="adm-field">
-          <label for="sol-seo-desc">SEO Meta Description</label>
-          <textarea id="sol-seo-desc" name="seo_description" rows="2" class="adm-textarea"><?= e($editing['seo_description']) ?></textarea>
+          <label for="sol-alt">Image Alt Text</label>
+          <input id="sol-alt" name="image_alt" type="text" value="<?= e($editing['image_alt']) ?>" class="adm-input">
         </div>
       </div>
     </div>
+
+    <details class="adm-optional">
+      <summary>Optional: Benefits, Technical Specs, Steps, Sort Order &amp; SEO Tags</summary>
+      <div class="adm-optional__body">
+        <div class="adm-grid adm-grid--2">
+          <?= solar_admin_repeater_single(
+              'ideal_for',
+              'Ideal For (Customer Segments)',
+              $editing['ideal_for'] ?? [],
+              '+ Add Ideal Customer',
+              'e.g. Independent homes & duplexes in Lucknow'
+          ) ?>
+          <?= solar_admin_repeater_single(
+              'process_steps',
+              'Execution Workflow Steps',
+              $editing['process_steps'] ?? [],
+              '+ Add Workflow Step',
+              'e.g. Rooftop shadow survey & load sizing'
+          ) ?>
+        </div>
+
+        <div class="adm-grid adm-grid--2">
+          <?= solar_admin_repeater_pair(
+              'benefit_title',
+              'benefit_detail',
+              'Key Benefits',
+              $editing['key_benefits'] ?? [],
+              'title',
+              'detail',
+              'Benefit Title',
+              'Explanation of customer benefit...',
+              '+ Add Key Benefit'
+          ) ?>
+          <?= solar_admin_repeater_pair(
+              'spec_label',
+              'spec_value',
+              'Technical Specifications',
+              $editing['specs'] ?? [],
+              'label',
+              'value',
+              'Spec Label (e.g. Panels)',
+              'Spec Value (e.g. Tier-1 Mono-PERC / TOPCon)',
+              '+ Add Specification'
+          ) ?>
+        </div>
+
+        <div class="adm-grid adm-grid--3">
+          <div class="adm-field">
+            <label for="sol-order">Display Sort Order</label>
+            <input id="sol-order" name="sort_order" type="number" value="<?= (int) $editing['sort_order'] ?>" class="adm-input">
+          </div>
+          <div class="adm-field">
+            <label for="sol-seo-title">SEO Page Title</label>
+            <input id="sol-seo-title" name="seo_title" type="text" value="<?= e($editing['seo_title']) ?>" class="adm-input">
+          </div>
+          <div class="adm-field">
+            <label for="sol-seo-desc">SEO Meta Description</label>
+            <textarea id="sol-seo-desc" name="seo_description" rows="2" class="adm-textarea"><?= e($editing['seo_description']) ?></textarea>
+          </div>
+        </div>
+      </div>
+    </details>
 
     <div class="sticky-save-bar">
       <a href="<?= e(solar_admin_tab_url('solutions')) ?>" class="adm-btn adm-btn--outline" style="background:rgba(255,255,255,0.08); color:#fff; border-color:rgba(255,255,255,0.2);">Cancel</a>

@@ -5,7 +5,7 @@ require_once __DIR__ . '/includes/layout.php';
 $config = solar_get_live_config();
 
 solar_render_header([
-    'title' => 'Solar Energy Blog & Lucknow Buyer Guides | SOLAR LUCKNOW',
+    'title' => 'Solar Energy Blog & Lucknow Buyer Guides | ' . $config['brand_name'],
     'description' => 'Read practical guides on solar system pricing in Lucknow, PM Surya Ghar subsidy steps, MVVNL net metering, on-grid vs. hybrid batteries, and panel cleaning.',
     'canonical' => '/blog',
 ]);

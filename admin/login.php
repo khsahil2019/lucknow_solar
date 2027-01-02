@@ -36,7 +36,7 @@ $csrf = solar_csrf_token();
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Admin Login | SOLAR LUCKNOW</title>
+  <title>Admin Login | LUCKNOW SOLAR (lucknowsolar.in)</title>
   <link rel="icon" type="image/svg+xml" href="<?= e(solar_asset('images/favicon.svg')) ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,8 +48,8 @@ $csrf = solar_csrf_token();
     <div class="login-card__brand">
       <span class="login-card__badge"><?= solar_icon('sun', 'icon-md') ?></span>
       <div>
-        <h1>SOLAR LUCKNOW</h1>
-        <p class="login-card__sub">Admin Panel &amp; Website CMS</p>
+        <h1>LUCKNOW SOLAR</h1>
+        <p class="login-card__sub">lucknowsolar.in · Easy Admin Panel</p>
       </div>
     </div>
 
@@ -95,7 +95,7 @@ $csrf = solar_csrf_token();
     </form>
 
     <p class="adm-hint" style="margin-top:1.15rem; text-align:center;">
-      <a href="<?= e(solar_url('/')) ?>" style="font-weight:700; color:var(--adm-green-800);">← Back to SOLAR LUCKNOW Website</a>
+      <a href="<?= e(solar_url('/')) ?>" style="font-weight:700; color:var(--adm-green-800);">← Back to lucknowsolar.in Website</a>
     </p>
   </main>
 </body>
